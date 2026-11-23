@@ -40,6 +40,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font-body);
@@ -60,6 +61,26 @@ header h1 { flex: 1 1 320px; }
 .outils3d select { width: auto; padding: 4px 6px; }
 #vue3d { height: 380px; border-radius: 4px; background: var(--bg); cursor: grab; }
 #vue3d:active { cursor: grabbing; }
+.compare3d { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.compare3d .lab { font-size: 13px; color: var(--muted); }
+.compare3d label { display: flex; align-items: center; gap: 6px; }
+.compare3d select { width: auto; padding: 4px 6px; }
+.puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.puce { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel); color: var(--ink); font: 500 13px var(--font-body); cursor: pointer; }
+.puce input { width: auto; margin: 0; accent-color: var(--accent); }
+.puce:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); font-weight: 700; }
+.puce:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.grille3d { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .grille3d { grid-template-columns: minmax(0, 1fr); } }
+.panneau3d { margin: 0; display: grid; gap: 6px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--panel); }
+.panneau3d figcaption { font: 700 14px var(--font-display); color: var(--ink); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.panneau3d figcaption span { font: 500 12px var(--font-body); color: var(--muted); }
+.panneau3d canvas { height: 300px; border-radius: 6px; background: var(--bg); cursor: grab; }
+.panneau3d canvas:active { cursor: grabbing; }
+.chiffres { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+.chiffres dt { color: var(--muted); }
+.chiffres dd { margin: 0; text-align: right; font: 600 13px var(--font-data); font-variant-numeric: tabular-nums; }
 .tag { font: 500 12px var(--font-data); color: var(--warn); border: 1px solid var(--warn); border-radius: 3px; padding: 2px 6px; }
 
 .layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -260,8 +281,19 @@ footer { font-size: 12px; color: var(--muted); max-width: 75ch; }
           <label>Épaisseurs <select id="exag3d"><option value="1">réelles</option><option value="2">×2</option><option value="3">×3</option></select></label>
           <label class="check"><input id="cercle3d" type="checkbox" checked> Cercle</label>
         </div>
+        <div class="compare3d">
+          <span class="lab" id="cmpLab">Comparer côte à côte (2 ou 3 indices)</span>
+          <div class="puces" id="puces3d" role="group" aria-labelledby="cmpLab"></div>
+          <label>Œil <select id="oeil3d"><option value="OD">OD</option><option value="OG">OG</option></select></label>
+        </div>
+        <p class="alert" id="limite3d" hidden>3 indices au maximum : décocher un indice avant d'en ajouter un autre.</p>
         <canvas id="vue3d" aria-label="Verres en 3D, à faire tourner au doigt ou à la souris"></canvas>
-        <p class="hint" id="info3d">Glisser pour tourner, molette ou pincement pour zoomer. Couleur selon l'épaisseur, comme la vue de face. En vue de dessus, la face avant est vers le bas.</p>
+        <div class="grille3d" id="grille3d" hidden>
+          <figure class="panneau3d" hidden><figcaption></figcaption><canvas aria-label="Verre en 3D pour cet indice"></canvas><div class="stats3d"></div></figure>
+          <figure class="panneau3d" hidden><figcaption></figcaption><canvas aria-label="Verre en 3D pour cet indice"></canvas><div class="stats3d"></div></figure>
+          <figure class="panneau3d" hidden><figcaption></figcaption><canvas aria-label="Verre en 3D pour cet indice"></canvas><div class="stats3d"></div></figure>
+        </div>
+        <p class="hint" id="info3d">Glisser pour tourner, molette ou pincement pour zoomer. Couleur selon l'épaisseur, comme la vue de face. En vue de dessus, la face avant est vers le bas. En comparaison, les vues tournent ensemble et partagent la même échelle de couleurs.</p>
       </section>
 
       <section class="card" aria-labelledby="t2">
@@ -659,16 +691,93 @@ footer { font-size: 12px; color: var(--muted); max-width: 75ch; }
   }
 
   // ------------------------------------------------------------ 3D
-  let vue3d = null;
+  // Toutes les vues 3D partagent orientation et zoom (groupe synchronisé).
+  const groupe3d = window.Vue3D ? window.Vue3D.groupe() : null;
+  const vues3d = new Map(); // canvas -> vue
+  const vue3dDe = (cv) => {
+    if (!vues3d.has(cv)) vues3d.set(cv, window.Vue3D.creer(cv, groupe3d));
+    return vues3d.get(cv);
+  };
+  let selection3d = []; // indices cochés pour la comparaison, dans l'ordre du clic
+  for (const m of E.MATERIAUX) {
+    const l = document.createElement("label");
+    l.className = "puce";
+    l.innerHTML = `<input type="checkbox" value="${m.id}"> ${m.id}`;
+    l.title = m.nom;
+    $("puces3d").appendChild(l);
+  }
+  $("puces3d").addEventListener("change", (e) => {
+    const cb = e.target;
+    $("limite3d").hidden = true;
+    if (cb.checked && selection3d.length >= 3) { cb.checked = false; $("limite3d").hidden = false; return; }
+    selection3d = cb.checked ? [...selection3d, cb.value] : selection3d.filter((x) => x !== cb.value);
+    if (dernier) rendre3D(couleurs());
+  });
+  $("oeil3d").addEventListener("change", () => dernier && rendre3D(couleurs()));
+
   function rendre3D(c) {
     try {
-      vue3d = vue3d || window.Vue3D.creer($("vue3d"));
-      vue3d.maj(dernier, { rampe: (t) => rampe(c, t), cadre: c.frame, exag: +$("exag3d").value, voirCercle: $("cercle3d").checked });
+      if (!window.THREE || !groupe3d) throw new Error("la bibliothèque 3D n'a pas pu être chargée (connexion internet requise).");
+      const comparer = selection3d.length >= 2;
+      $("vue3d").hidden = comparer;
+      $("grille3d").hidden = !comparer;
+      $("oeil3d").disabled = !comparer;
+      const base = { rampe: (t) => rampe(c, t), cadre: c.frame, exag: +$("exag3d").value, voirCercle: $("cercle3d").checked };
+      if (!comparer) { vue3dDe($("vue3d")).maj(dernier, base); return; }
+
+      // Un calcul par indice choisi, même monture, mêmes mesures, centres mini usuels.
+      const oeil = $("oeil3d").value;
+      const p = dernier.params;
+      const calc = (pp, id) => E.calculerVerre({ ...pp, materiau: id, base: undefined, tcMin: undefined });
+      const choix = [...selection3d].sort((a, b) => E.materiau(a).n - E.materiau(b).n).map((id) => {
+        try {
+          const od = calc(p.od, id), og = calc(p.og, id);
+          const r = oeil === "OD" ? od : og;
+          return { id, od, og, r, cercl: dernier.cercl ? E.debordCerclage(r, dernier.cercl) : null };
+        } catch (e) { return { id, erreur: e.message }; }
+      });
+      const ok = choix.filter((x) => !x.erreur);
+      const echelle = {
+        tMin: Math.min(...ok.map((x) => Math.min(x.r.centre, x.r.bordMin.e))),
+        tMax: Math.max(...ok.map((x) => Math.max(x.r.centre, x.r.bordMax.e))),
+      };
+      const ref = ok[0]; // indice le plus bas = référence
+      const panneaux = [...$("grille3d").querySelectorAll(".panneau3d")];
+      $("grille3d").style.setProperty("--n", choix.length);
+      panneaux.forEach((fig, i) => {
+        const x = choix[i];
+        fig.hidden = !x;
+        if (!x) return;
+        const m = E.materiau(x.id);
+        const geo = $("geometrie").value === "aspherique" ? "asphérique" : "sphérique";
+        fig.querySelector("figcaption").innerHTML = `${m.nom} <span>${geo} · ${oeil}</span>`;
+        if (x.erreur) { fig.querySelector(".stats3d").innerHTML = `<p class="err">${x.erreur}</p>`; return; }
+        const r = x.r;
+        const epais = Math.max(r.bordMax.e, r.centre), epaisRef = Math.max(ref.r.bordMax.e, ref.r.centre);
+        const gain = x === ref ? "référence" : `${fmt(epais - epaisRef)} mm · ${fmt((epais / epaisRef - 1) * 100, 0)} %`;
+        const poidsPaire = x.od.poids + x.og.poids;
+        fig.querySelector(".stats3d").innerHTML = `<dl class="chiffres">
+          <dt>Plus épais</dt><dd>${fmt(epais)} mm · ${r.bordMax.e >= r.centre ? r.bordMax.zone : "centre"}</dd>
+          <dt>Centre</dt><dd>${fmt(r.centre)} mm</dd>
+          <dt>Écart / ${ref.id}</dt><dd class="${x === ref ? "" : "gain"}">${gain.replaceAll("-", "−")}</dd>
+          <dt>Poids de la paire</dt><dd>${fmt(poidsPaire)} g</dd>
+          ${x.cercl ? `<dt>Dépasse derrière</dt><dd>${x.cercl.derriereMax.mm > 0.05 ? fmt(x.cercl.derriereMax.mm) + " mm" : "non"}</dd>` : ""}
+          <dt>Abbe</dt><dd>${m.abbe}</dd></dl>`;
+      });
+      // Les canvas doivent être visibles (taille connue) avant le rendu 3D.
+      panneaux.forEach((fig, i) => {
+        const x = choix[i];
+        if (x && !x.erreur) vue3dDe(fig.querySelector("canvas")).maj({ od: x.od, og: x.og, p: dernier.p, cercl: dernier.cercl },
+          { ...base, oeil, echelle, fixeZ: true });
+      });
     } catch (e) {
       $("info3d").textContent = "Vue 3D indisponible : " + e.message;
     }
   }
-  document.querySelectorAll("[data-vue]").forEach((b) => b.addEventListener("click", () => vue3d && vue3d.vue(b.dataset.vue)));
+  document.querySelectorAll("[data-vue]").forEach((b) => b.addEventListener("click", () => {
+    const v = vues3d.values().next().value;
+    if (v) v.vue(b.dataset.vue);
+  }));
   $("exag3d").addEventListener("change", () => dernier && rendre3D(couleurs()));
   $("cercle3d").addEventListener("change", () => dernier && rendre3D(couleurs()));
 

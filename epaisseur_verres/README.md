@@ -15,7 +15,7 @@ Estime l'épaisseur au bord (et au centre) des deux verres **taillés dans la mo
 - la **prise de mesure** : demi-écarts pupillaires et hauteurs OD/OG (décentrement du centre optique).
 
 Résultats : vue de face des verres colorée par épaisseur, **vue 3D** orientable (verres + cercle, épaisseurs
-réelles ou exagérées), bord le plus épais et sa position (temporal, bas…),
+réelles ou exagérées, **comparaison côte à côte de 2 ou 3 indices** synchronisée, même échelle de couleurs), bord le plus épais et sa position (temporal, bas…),
 centre, poids estimé, découpes horizontale et verticale de chaque verre avec le cercle, zoom du bord en haut, en bas, côté nasal
 et côté temporal (débord devant/derrière le cercle) et biseau conseillé pour que rien ne dépasse devant, décentrement, diamètre de palet minimal, **comparatif de tous les
 indices** et phrase d'argumentaire prête à dire au client (« 30 % plus fin, 6 g de moins »).
