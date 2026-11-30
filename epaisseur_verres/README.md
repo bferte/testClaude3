@@ -55,3 +55,19 @@ calcul laboratoire sont de quelques dixièmes de millimètre.
 ```bash
 node --test epaisseur_verres/calcul.test.js
 ```
+
+## Version 2 (`v2.html`)
+
+Interface reprise de la maquette « prototype UX/UI opticien » : en-tête avec **mode Client / mode Expert**,
+**monture A / monture B** épinglées, colonne de saisie fixe (ordonnance avec boutons ±0,25, verre, monture,
+curseur de biseau, centrage), **3 indicateurs** (épaisseur max, gain de finesse, poids), onglets **Rendu 3D**
+(1.50 vs sélection, monture A vs B, paire OD/OG, 2 ou 3 indices au choix, vues synchronisées),
+**Comparatif des indices** (indice recommandé, Abbe en mode expert) et **Analyse monture & biseau**
+(biseau optimal, zooms du bord, découpes, synthèse atelier), et **fiche conseil** avec un vrai QR code
+contenant le résumé. Même moteur de calcul que la V1 (`calcul.js`, `vue3d.js`).
+
+Le CSS Tailwind est compilé et intégré à la page (pas de CDN à l'exécution) :
+
+```bash
+bash epaisseur_verres/v2/build.sh   # régénère epaisseur_verres/v2.html depuis v2/page.src.html
+```

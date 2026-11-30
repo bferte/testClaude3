@@ -1,0 +1,1170 @@
+<meta charset="utf-8">
+<title>Calibre &amp; Épaisseur V2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+/* Tailwind 3.4.17 compilé (config : navy / optic, Inter + Plus Jakarta Sans) — généré par v2/build.sh */
+/*TAILWIND*/
+
+/* Interface claire uniquement, comme la maquette d'origine */
+:root { color-scheme: light; }
+body { background: #f1f5f9; color: #1e293b; }
+.custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: transparent; }
+.custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+input[type="range"].optic-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+  background: linear-gradient(90deg, #2563eb 0%, #93c5fd 100%); border-radius: 999px; outline: none; }
+input[type="range"].optic-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px;
+  border-radius: 50%; background: #0f294a; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(15, 41, 74, .35); cursor: pointer; }
+input[type="range"].optic-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #0f294a;
+  border: 3px solid #fff; box-shadow: 0 2px 6px rgba(15, 41, 74, .35); cursor: pointer; }
+input[type="range"].optic-slider:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+.vue3d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.vue3d-canvas:active { cursor: grabbing; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+[hidden] { display: none !important; }
+#toastBanner { transition: opacity .25s ease, transform .25s ease; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="min-h-screen flex flex-col font-sans antialiased text-slate-800 selection:bg-optic-100 selection:text-optic-600">
+
+  <!-- ============================== EN-TÊTE ============================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-navy-800 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm ring-4 ring-optic-50 shrink-0">CE</div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-display font-bold text-lg sm:text-xl text-navy-800 tracking-tight leading-none">Calibre &amp; Épaisseur</h1>
+            <span id="omaBadgeHeader" hidden class="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">Tracé OMA actif</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block mt-0.5">Simulation d'épaisseur, conseil monture &amp; argumentaire verres amincis</p>
+        </div>
+      </div>
+
+      <div class="order-3 xl:order-2 w-full xl:w-auto flex justify-center">
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 shadow-inner" role="group" aria-label="Mode d'affichage">
+          <button id="btnModeClient" data-action="mode" data-val="client" type="button" aria-pressed="true" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+            <span aria-hidden="true">👋</span><span>Mode Client <span class="hidden sm:inline font-normal text-slate-500">(Vente)</span></span>
+          </button>
+          <button id="btnModeExpert" data-action="mode" data-val="expert" type="button" aria-pressed="false" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+            <span aria-hidden="true">🔬</span><span>Mode Expert <span class="hidden sm:inline font-normal opacity-70">(Atelier)</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="order-2 xl:order-3 flex items-center gap-2 flex-wrap">
+        <button data-action="exemple" type="button" title="Recharger le cas client myope pré-rempli" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="hidden md:inline">Exemple pré-rempli</span>
+        </button>
+        <div class="inline-flex items-center rounded-xl border border-optic-100 bg-optic-50/60 p-0.5 shadow-sm" role="group" aria-label="Monture comparée">
+          <button id="btnSlotA" data-action="slot" data-val="A" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Monture A <span id="labelSlotA" class="opacity-80 font-normal hidden sm:inline"></span></button>
+          <button id="btnSlotB" data-action="slot" data-val="B" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">Monture B <span id="labelSlotB" class="opacity-75 font-normal hidden sm:inline"></span></button>
+        </div>
+        <button data-action="devis" type="button" class="px-3.5 py-2 rounded-xl bg-optic-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-600/20 transition flex items-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+          <span>Fiche conseil / QR</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastBanner" hidden class="fixed bottom-5 right-5 z-50 translate-y-2 opacity-0" role="status" aria-live="polite">
+    <div class="bg-navy-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm max-w-[calc(100vw-40px)]">
+      <span id="toastIcon" class="text-lg" aria-hidden="true">✨</span><span id="toastText" class="font-medium"></span>
+    </div>
+  </div>
+
+  <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col lg:flex-row gap-6 items-start">
+
+    <!-- ============================== COLONNE GAUCHE ============================== -->
+    <aside class="w-full lg:w-[390px] xl:w-[410px] shrink-0 lg:sticky lg:top-[74px] lg:max-h-[calc(100vh-92px)] lg:overflow-y-auto custom-scroll space-y-4 pb-4">
+
+      <!-- ORDONNANCE -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4" aria-labelledby="hOrd">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-optic-600"></span><h2 id="hOrd" class="text-xs font-bold uppercase tracking-wider text-navy-800">Ordonnance</h2></div>
+          <button data-action="copierOD" type="button" class="text-xs font-semibold text-optic-600 hover:text-blue-800 bg-optic-50 hover:bg-optic-100 px-2.5 py-1 rounded-lg transition">Copier OD → OG</button>
+        </div>
+        <div class="grid grid-cols-12 gap-2 text-[11px] font-medium text-slate-500 mb-1.5 px-1">
+          <div class="col-span-2">Œil</div><div class="col-span-4 text-center">Sphère (D)</div><div class="col-span-4 text-center">Cylindre (D)</div><div class="col-span-2 text-center">Axe °</div>
+        </div>
+        <div id="lignesRx" class="space-y-2.5"></div>
+      </section>
+
+      <!-- VERRE -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 space-y-3" aria-labelledby="hVerre">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><h2 id="hVerre" class="text-xs font-bold uppercase tracking-wider text-navy-800">Choix du verre</h2></div>
+          <span id="lensBadgeThin" class="text-[11px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="selectIndex" class="block text-xs font-medium text-slate-600 mb-1">Indice / Matériau</label>
+            <select id="selectIndex" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-navy-900 focus:bg-white"></select>
+          </div>
+          <div>
+            <label for="selectGeo" class="block text-xs font-medium text-slate-600 mb-1">Géométrie</label>
+            <select id="selectGeo" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-navy-900 focus:bg-white">
+              <option value="spherique">Sphérique</option><option value="aspherique">Asphérique (plus plat)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mechAlertBox" hidden class="rounded-xl bg-amber-50 border border-amber-200/90 p-3 text-xs text-amber-900 space-y-2">
+          <div class="flex items-start gap-2">
+            <span class="text-base leading-none mt-0.5" aria-hidden="true">🛡️</span>
+            <div>
+              <p class="font-bold text-amber-950">Conseil sécurité montage <span id="mechMountLabel"></span></p>
+              <p class="text-amber-800 mt-0.5 leading-relaxed">L'indice <strong>1.50 standard</strong> est plus cassant au rainurage et au perçage. Privilégiez le <strong>1.60</strong> ou le <strong>Trivex 1.53</strong> pour la tenue mécanique.</p>
+            </div>
+          </div>
+          <div class="flex gap-2 pl-6 flex-wrap">
+            <button data-action="indice" data-val="1.60" type="button" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">Passer en 1.60</button>
+            <button data-action="indice" data-val="1.53" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-semibold transition">Choisir Trivex 1.53</button>
+          </div>
+        </div>
+
+        <div id="expertLensAccordionWrapper" hidden class="pt-1 border-t border-slate-100">
+          <button data-action="avance" type="button" aria-expanded="false" aria-controls="advLensPanel" class="w-full flex items-center justify-between py-1.5 text-xs font-semibold text-slate-600 hover:text-navy-800 transition">
+            <span class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-optic-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              Paramètres avancés du verre
+            </span>
+            <svg id="advLensChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="advLensPanel" hidden class="mt-2.5 space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label for="advBase" class="block text-[11px] font-medium text-slate-500 mb-1">Base avant (D à 1.53)</label>
+                <input id="advBase" type="number" step="0.25" min="0.5" max="10" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"></div>
+              <div><label for="advCentre" class="block text-[11px] font-medium text-slate-500 mb-1">Centre mini (mm)</label>
+                <input id="advCentre" type="number" step="0.1" min="0.8" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"></div>
+              <div><label for="selectPrecal" class="block text-[11px] font-medium text-slate-500 mb-1">Précalibrage</label>
+                <select id="selectPrecal" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-navy-900"><option value="oui">Oui, sur la forme</option><option value="non">Non (palet rond)</option></select></div>
+              <div><label for="selectBlank" class="block text-[11px] font-medium text-slate-500 mb-1">Diamètre palet</label>
+                <select id="selectBlank" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-navy-900"></select></div>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">Champs vides = automatique : base selon la règle de Vogel, centre mini usuel du matériau. Le précalibrage amincit surtout les verres positifs.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MONTURE & MESURES -->
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 space-y-4" aria-labelledby="hMont">
+        <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-navy-800"></span>
+          <h2 id="hMont" class="text-xs font-bold uppercase tracking-wider text-navy-800">Monture &amp; Mesures <span id="activeSlotBadge" class="ml-1 text-[11px] font-semibold text-optic-600 normal-case tracking-normal"></span></h2></div>
+
+        <input id="omaFile" type="file" accept=".oma,.vca,.dat,.txt" hidden>
+        <button data-action="oma" type="button" class="w-full py-2.5 px-3 rounded-xl border border-dashed border-optic-500/60 bg-optic-50/50 hover:bg-optic-50 text-optic-600 font-semibold text-xs transition flex items-center justify-center gap-2">
+          <span aria-hidden="true">📥</span><span id="omaBtnText">Importer un tracé exact OMA / VCA</span>
+        </button>
+
+        <div>
+          <span id="formeLab" class="block text-xs font-medium text-slate-600 mb-2">Forme du calibre</span>
+          <div class="grid grid-cols-3 gap-2" id="shapeGrid" role="radiogroup" aria-labelledby="formeLab"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label for="selectMount" class="block text-xs font-medium text-slate-600 mb-1">Type de montage</label>
+            <select id="selectMount" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-navy-900 focus:bg-white">
+              <option value="cercle">Cerclé complet</option><option value="nylor">Nylor (demi-cerclé fil)</option><option value="perce">Percé (sans monture)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label for="inputCalA" class="block text-[11px] font-medium text-slate-500 mb-1">Calibre A (mm)</label>
+              <input id="inputCalA" type="number" min="36" max="68" step="0.5" class="w-full py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center font-semibold text-sm text-navy-900"></div>
+            <div><label for="inputCalB" class="block text-[11px] font-medium text-slate-500 mb-1">Hauteur B (mm)</label>
+              <input id="inputCalB" type="number" min="22" max="60" step="0.5" class="w-full py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center font-semibold text-sm text-navy-900"></div>
+            <div><label for="inputBridge" class="block text-[11px] font-medium text-slate-500 mb-1">Pont DBL (mm)</label>
+              <input id="inputBridge" type="number" min="10" max="28" step="0.5" class="w-full py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-center font-semibold text-sm text-navy-900"></div>
+          </div>
+        </div>
+
+        <div id="rimBevelBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-navy-800">Cerclage &amp; position du biseau</span>
+            <label class="sr-only" for="selectRimMat">Matière du cercle</label>
+            <select id="selectRimMat" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-navy-800">
+              <option value="acetate">Acétate (4,5 mm)</option><option value="metal">Métal fin (2,2 mm)</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1.5 gap-2">
+              <span>Face avant (0 %)</span>
+              <span id="bevelPctBadge" class="font-bold text-optic-600 bg-optic-50 px-2 py-0.5 rounded-md border border-optic-100"></span>
+              <span>Arrière (100 %)</span>
+            </div>
+            <input id="bevelSlider" type="range" min="0" max="100" class="optic-slider" aria-label="Position du biseau depuis la face avant, en pourcentage de l'épaisseur">
+            <div class="flex items-center justify-between mt-1.5 gap-2">
+              <span id="bevelHintText" class="text-[11px] text-slate-500"></span>
+              <button data-action="biseauOptimal" type="button" class="text-[11px] font-semibold text-optic-600 hover:underline">Aligner face avant</button>
+            </div>
+          </div>
+          <p id="rimOffNote" hidden class="text-[11px] text-slate-500">Sans cercle (nylor, percé) : pas de biseau ni de débord à contrôler.</p>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <span class="block text-xs font-bold text-navy-800 mb-2">Centrage pupillaire (mm)</span>
+          <div class="grid grid-cols-4 gap-2">
+            <div><label for="pdOD" class="block text-[10px] font-medium text-slate-500 mb-1">½ écart OD</label>
+              <input id="pdOD" type="number" step="0.5" min="24" max="40" class="w-full py-1.5 px-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center font-semibold text-xs text-navy-900"></div>
+            <div><label for="pdOG" class="block text-[10px] font-medium text-slate-500 mb-1">½ écart OG</label>
+              <input id="pdOG" type="number" step="0.5" min="24" max="40" class="w-full py-1.5 px-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center font-semibold text-xs text-navy-900"></div>
+            <div><label for="hOD" class="block text-[10px] font-medium text-slate-500 mb-1">Haut. OD</label>
+              <input id="hOD" type="number" step="0.5" min="10" max="35" class="w-full py-1.5 px-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center font-semibold text-xs text-navy-900"></div>
+            <div><label for="hOG" class="block text-[10px] font-medium text-slate-500 mb-1">Haut. OG</label>
+              <input id="hOG" type="number" step="0.5" min="10" max="35" class="w-full py-1.5 px-1.5 bg-slate-50 border border-slate-200 rounded-lg text-center font-semibold text-xs text-navy-900"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ============================== ESPACE PRINCIPAL ============================== -->
+    <main class="flex-1 w-full min-w-0 space-y-5">
+      <p id="erreurCalcul" hidden class="rounded-2xl bg-red-50 border border-red-200 text-red-800 text-sm px-4 py-3"></p>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Indicateurs clés">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span id="kpiMaxLabel" class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Épaisseur max au bord</span>
+              <div class="flex items-baseline gap-2 mt-1 flex-wrap">
+                <span id="kpiMaxEdge" class="font-display font-extrabold text-3xl text-navy-800"></span>
+                <span id="kpiRefEdge" class="text-xs font-medium text-slate-400"></span>
+              </div>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-optic-50 text-optic-600 flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            </div>
+          </div>
+          <div class="mt-3 space-y-1.5">
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="w-16 text-slate-500 font-medium">Sélection</span>
+              <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div id="kpiBarCurrent" class="h-full bg-optic-600 rounded-full transition-all duration-300"></div></div>
+              <span id="kpiEyeLabel" class="text-slate-600 font-semibold w-16 text-right"></span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="w-16 text-slate-400">Standard</span>
+              <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div id="kpiBarStd" class="h-full bg-slate-300 rounded-full transition-all duration-300"></div></div>
+              <span id="kpiStdLabel" class="text-slate-400 w-16 text-right"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Gain de finesse</span>
+              <div class="flex items-center gap-2.5 mt-1 flex-wrap">
+                <span id="kpiThinPct" class="font-display font-extrabold text-3xl"></span>
+                <span id="kpiThinBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full border"></span>
+              </div>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+            <span id="kpiFrameBonusText" class="text-slate-600 leading-snug"></span>
+            <button id="kpiQuickSwitch" data-action="slotAutre" type="button" class="shrink-0 text-[11px] font-bold text-optic-600 hover:text-blue-800 bg-optic-50 px-2.5 py-1 rounded-lg transition"></button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Poids des 2 verres</span>
+              <div class="flex items-baseline gap-2 mt-1 flex-wrap">
+                <span id="kpiPairWeight" class="font-display font-extrabold text-3xl text-navy-800"></span>
+                <span id="kpiWeightDiff" class="text-xs font-bold px-2 py-0.5 rounded-full"></span>
+              </div>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7l7-4z"/></svg>
+            </div>
+          </div>
+          <p class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between gap-2">
+            <span>OD : <strong id="kpiWeightOD" class="text-slate-700"></strong> · OG : <strong id="kpiWeightOG" class="text-slate-700"></strong></span>
+            <span id="kpiPaletNote" class="text-slate-500"></span>
+          </p>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <div class="border-b border-slate-200 px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+          <nav class="flex gap-1 sm:gap-2 overflow-x-auto max-w-full" role="tablist" aria-label="Vues d'analyse">
+            <button id="tabBtn3d" data-action="onglet" data-val="3d" role="tab" type="button" class="tab-nav-btn border-b-2 font-display text-xs sm:text-sm px-3 sm:px-4 py-3 transition whitespace-nowrap flex items-center gap-2"><span aria-hidden="true">🧊</span><span>Rendu 3D &amp; avant/après</span></button>
+            <button id="tabBtnCompare" data-action="onglet" data-val="compare" role="tab" type="button" class="tab-nav-btn border-b-2 font-display text-xs sm:text-sm px-3 sm:px-4 py-3 transition whitespace-nowrap flex items-center gap-2"><span aria-hidden="true">📊</span><span>Comparatif des indices</span></button>
+            <button id="tabBtnBevel" data-action="onglet" data-val="bevel" role="tab" type="button" class="tab-nav-btn border-b-2 font-display text-xs sm:text-sm px-3 sm:px-4 py-3 transition whitespace-nowrap flex items-center gap-2"><span aria-hidden="true">📐</span><span>Analyse monture &amp; biseau</span><span id="expertTabPill" hidden class="text-[10px] font-bold bg-navy-800 text-white px-2 py-0.5 rounded-full">Atelier</span></button>
+          </nav>
+          <div class="pb-2 hidden xl:flex items-center gap-2 text-xs text-slate-500">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span><span id="liveSummaryShort"></span>
+          </div>
+        </div>
+
+        <!-- ONGLET 3D -->
+        <div id="tabPanel3d" role="tabpanel" aria-labelledby="tabBtn3d" class="p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-[11px] font-bold uppercase text-slate-400 px-2 hidden sm:inline">Vue :</span>
+              <button data-action="camera" data-val="34" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">3/4 perspective</button>
+              <button data-action="camera" data-val="profile" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Profil (tranche)</button>
+              <button data-action="camera" data-val="top" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Dessus</button>
+              <button data-action="camera" data-val="heatmap" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Face (épaisseurs)</button>
+            </div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                <input id="chkShowRim" type="checkbox" checked class="rounded accent-optic-600"><span>Cercle monture</span>
+              </label>
+              <label class="sr-only" for="select3dEye">Œil affiché</label>
+              <select id="select3dEye" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800">
+                <option value="OD">Œil droit (OD)</option><option value="OG">Œil gauche (OG)</option>
+              </select>
+              <label class="sr-only" for="selectExag">Épaisseurs</label>
+              <select id="selectExag" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800">
+                <option value="1">Épaisseurs réelles</option><option value="2">Épaisseurs ×2</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1 rounded-xl bg-white border-2 border-optic-600/20 p-0.5 shadow-sm w-fit max-w-full" role="group" aria-label="Comparaison côte à côte">
+            <button data-action="comparer" data-val="index" type="button" class="cmp-btn px-3 py-1.5 rounded-lg text-xs transition">⚖️ 1.50 standard vs sélection</button>
+            <button data-action="comparer" data-val="frame" type="button" class="cmp-btn px-3 py-1.5 rounded-lg text-xs transition">👓 Monture A vs monture B</button>
+            <button data-action="comparer" data-val="pair" type="button" class="cmp-btn px-3 py-1.5 rounded-lg text-xs transition">Paire OD / OG</button>
+            <button data-action="comparer" data-val="choix" type="button" class="cmp-btn px-3 py-1.5 rounded-lg text-xs transition">🔍 Indices au choix</button>
+          </div>
+          <div id="choixIndices" hidden class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-500">2 ou 3 indices :</span>
+            <div id="pucesIndices" class="flex flex-wrap gap-1.5"></div>
+            <span id="limiteIndices" hidden class="text-xs font-semibold text-amber-700">3 au maximum : décochez-en un d'abord.</span>
+          </div>
+
+          <div id="scene3d" class="grid gap-3 rounded-2xl bg-gradient-to-b from-slate-50 via-slate-100/70 to-slate-200/50 border border-slate-200/90 p-2 select-none"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span id="info3d">Glisser pour tourner (les vues tournent ensemble) · molette ou pincement pour zoomer</span>
+            <span class="flex items-center gap-3 flex-wrap">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-navy-800 inline-block"></span> Cercle monture</span>
+              <span class="flex items-center gap-1"><span class="w-10 h-2.5 rounded-full inline-block bg-gradient-to-r from-optic-50 via-blue-300 to-optic-600"></span> Fin → épais (même échelle)</span>
+            </span>
+          </div>
+
+          <div class="rounded-2xl bg-optic-50/80 border border-optic-100 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-optic-600 text-white flex items-center justify-center shrink-0 font-bold text-sm mt-0.5" aria-hidden="true">💡</div>
+              <div>
+                <h3 id="pitchHeadline" class="font-display font-bold text-sm sm:text-base text-navy-900"></h3>
+                <p id="pitchSubtext" class="text-xs text-slate-600 mt-0.5 leading-relaxed"></p>
+              </div>
+            </div>
+            <button data-action="onglet" data-val="compare" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-optic-600 border border-optic-100 text-xs font-bold shadow-sm transition">Comparer tous les indices →</button>
+          </div>
+        </div>
+
+        <!-- ONGLET COMPARATIF -->
+        <div id="tabPanelCompare" hidden role="tabpanel" aria-labelledby="tabBtnCompare" class="p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-base text-navy-900">Comparatif sur mesure pour cette monture et cette correction</h3>
+              <p class="text-xs text-slate-500">Cliquez sur une ligne pour appliquer l'indice et mettre à jour la simulation.</p>
+            </div>
+            <span id="compareContextPill" class="text-xs font-semibold bg-slate-100 text-slate-700 px-3 py-1 rounded-full"></span>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3.5 pl-4 pr-2 w-10">Choix</th>
+                  <th class="py-3.5 px-3">Indice &amp; matériau</th>
+                  <th class="py-3.5 px-3">Max OD</th>
+                  <th class="py-3.5 px-3">Max OG</th>
+                  <th class="py-3.5 px-3 hidden md:table-cell">Centre OD/OG</th>
+                  <th class="py-3.5 px-3">Poids paire</th>
+                  <th class="py-3.5 px-3 text-right">Gain finesse</th>
+                  <th id="thAbbeCol" hidden class="py-3.5 pl-3 pr-4 text-right">Abbe</th>
+                </tr>
+              </thead>
+              <tbody id="indicesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+          <p id="abbeFootnote" hidden class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-600">
+            <strong>Note atelier (constringence) :</strong> un nombre d'Abbe élevé (42 en 1.60, 45 en Trivex) limite les aberrations chromatiques en périphérie par rapport au polycarbonate (Abbe 30).
+          </p>
+        </div>
+
+        <!-- ONGLET BISEAU -->
+        <div id="tabPanelBevel" hidden role="tabpanel" aria-labelledby="tabBtnBevel" class="p-4 sm:p-6 space-y-6">
+          <div id="bevelTopBox" class="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display font-bold text-sm text-navy-900 flex items-center gap-2 flex-wrap">
+                <span>🎯 Position du biseau dans la rainure</span>
+                <span id="bevelInlineBadge" class="text-xs font-bold bg-optic-100 text-optic-600 px-2.5 py-0.5 rounded-full"></span>
+              </h3>
+              <p id="bevelRecommendationText" class="text-xs text-slate-600 mt-1"></p>
+            </div>
+            <div class="w-full md:w-80 flex items-center gap-3">
+              <input id="bevelSliderTab" type="range" min="0" max="100" class="optic-slider" aria-label="Position du biseau (onglet atelier)">
+              <button data-action="biseauOptimal" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold transition">Biseau optimal</button>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-navy-800">Le bord dans le cercle : haut · bas · nasal · temporal</h4>
+              <div class="flex items-center gap-4 text-xs text-slate-600 flex-wrap">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-navy-800 inline-block"></span> Cercle monture</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-300 inline-block"></span> Verre logé</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Dépasse du cercle</span>
+              </div>
+            </div>
+            <p id="bevelNoRim" hidden class="text-xs text-slate-500">Montage sans cercle : les zooms montrent seulement l'épaisseur du bord.</p>
+            <div>
+              <div class="text-xs font-bold text-navy-800 mb-2 flex items-center gap-2 flex-wrap"><span class="px-2 py-0.5 rounded bg-slate-100">OD</span><span class="text-slate-500 font-normal">Vue en tranche à l'échelle (face avant en haut, côté œil en bas)</span></div>
+              <div id="bevelCardsOD" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            </div>
+            <div class="pt-2">
+              <div class="text-xs font-bold text-navy-800 mb-2 flex items-center gap-2"><span class="px-2 py-0.5 rounded bg-slate-100">OG</span><span class="text-slate-500 font-normal">Vue en tranche à l'échelle</span></div>
+              <div id="bevelCardsOG" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-navy-800">Découpes par le centre optique</h4>
+              <span class="text-[11px] text-slate-400">Épaisseurs amplifiées ×2,5, courbures à l'échelle</span>
+            </div>
+            <div id="crossSectionGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-navy-800 mb-3">Synthèse technique d'atelier (OD / OG)</h4>
+            <div id="techSummaryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <p class="text-[11px] text-slate-400 leading-relaxed max-w-3xl">
+        Estimation indicative : verres unifocaux, face avant sphérique ou asphérique (conique), face arrière torique, sans prisme prescrit.
+        Les épaisseurs du laboratoire peuvent différer de quelques dixièmes selon le design réel du verre. Aucune donnée ne quitte l'appareil.
+      </p>
+    </main>
+  </div>
+
+  <!-- ============================== FICHE CONSEIL ============================== -->
+  <div id="quoteModal" hidden class="fixed inset-0 z-50 bg-navy-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitre">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] overflow-y-auto">
+      <div class="bg-navy-800 text-white px-6 py-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-white/10 font-display font-extrabold text-sm flex items-center justify-center border border-white/20">CE</div>
+          <div>
+            <h3 id="modalTitre" class="font-display font-bold text-lg">Fiche conseil personnalisée</h3>
+            <p class="text-xs text-optic-100">Le QR code contient le résumé : le client le scanne pour le garder.</p>
+          </div>
+        </div>
+        <button data-action="fermerDevis" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition" aria-label="Fermer">✕</button>
+      </div>
+      <div class="p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row items-center gap-5 bg-slate-50 rounded-2xl p-4 border border-slate-200">
+          <div id="qrBox" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 shrink-0 w-36 h-36 flex items-center justify-center text-[11px] text-slate-400 text-center"></div>
+          <div class="space-y-2 text-center sm:text-left">
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">Simulation en magasin</span>
+            <h4 id="modalLensTitle" class="font-display font-bold text-base text-navy-900"></h4>
+            <p id="modalSummaryParagraph" class="text-xs text-slate-600 leading-relaxed"></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-white">
+            <span class="text-[11px] font-semibold text-slate-400 uppercase">Verre 1.50 standard</span>
+            <div id="modalStdThick" class="font-display font-bold text-xl text-slate-500 mt-1"></div>
+            <div id="modalStdWeight" class="text-xs text-slate-400 mt-0.5"></div>
+          </div>
+          <div class="p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/40">
+            <span class="text-[11px] font-bold text-emerald-700 uppercase">Votre sélection</span>
+            <div id="modalSelThick" class="font-display font-extrabold text-xl text-navy-900 mt-1"></div>
+            <div id="modalSelWeight" class="text-xs font-semibold text-emerald-700 mt-0.5"></div>
+          </div>
+        </div>
+        <div>
+          <label for="resumeTexte" class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Résumé écrit</label>
+          <textarea id="resumeTexte" readonly rows="3" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 resize-none"></textarea>
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button data-action="copierResume" type="button" class="px-4 py-2.5 rounded-xl bg-optic-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
+            <span aria-hidden="true">📋</span><span id="copyBtnLabel">Copier le résumé</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="calcul.js"></script>
+<script src="vue3d.js"></script>
+<script>
+(function () {
+  "use strict";
+  const E = window.Epaisseur;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v, d = 1) => Number(v).toFixed(d).replace(".", ",").replace("-", "−");
+  const fmtD = (v) => (v > 0 ? "+" : "") + fmt(v, 2);
+
+  // Libellés commerciaux par indice (repris de la maquette)
+  const BADGES = { "1.50": "Épaisseur standard", "1.53": "Haute résistance & léger", "1.59": "Aminci résistant",
+    "1.60": "Aminci esthétique", "1.67": "Très aminci", "1.74": "Ultra-fin maximal" };
+  const NOMS = { "1.50": "Organique 1.50 standard", "1.53": "Trivex 1.53 (chocs)", "1.59": "Polycarbonate 1.59",
+    "1.60": "Organique 1.60", "1.67": "Organique 1.67", "1.74": "Organique 1.74 ultra-fin" };
+  const PROFONDEUR_CERCLE = { acetate: 4.5, metal: 2.2 };
+  const FORMES_COURTES = { ronde: "Ronde", rectangle: "Rect", carree: "Carrée", pantos: "Pantos", aviateur: "Aviateur", papillon: "Papillon", trace: "Tracé" };
+  const RAMPE = [[239, 246, 255], [147, 197, 253], [37, 99, 235]]; // fin -> épais
+  const CADRE = "#0F294A";
+
+  const exemple = () => ({
+    mode: "client", onglet: "3d", slot: "A",
+    rx: { od: { sph: -5.5, cyl: -0.75, axe: 10 }, og: { sph: -5, cyl: -1, axe: 170 } },
+    indice: "1.60", geometrie: "spherique",
+    avance: { base: null, tcMin: null, precal: true, palet: null },
+    montures: {
+      A: { forme: "rectangle", montage: "cercle", A: 54, B: 40, DBL: 17, cercle: "acetate", biseau: 33, trace: null, nomTrace: "" },
+      B: { forme: "pantos", montage: "cercle", A: 49, B: 41, DBL: 20, cercle: "acetate", biseau: 33, trace: null, nomTrace: "" },
+    },
+    centrage: { pdOD: 31.5, pdOG: 32, hOD: 21, hOG: 21 },
+    vue: { camera: "34", cercle: true, oeil: "OD", exag: 1, mode: "index", choix: ["1.50", "1.67", "1.74"] },
+  });
+  let state = exemple();
+  let calc = null;
+
+  // ------------------------------------------------------------ Outils UI
+  let minuteurToast;
+  function toast(msg, icone = "✨") {
+    const b = $("toastBanner");
+    $("toastText").textContent = msg; $("toastIcon").textContent = icone;
+    b.hidden = false;
+    requestAnimationFrame(() => b.classList.remove("translate-y-2", "opacity-0"));
+    clearTimeout(minuteurToast);
+    minuteurToast = setTimeout(() => {
+      b.classList.add("translate-y-2", "opacity-0");
+      setTimeout(() => { b.hidden = true; }, 260);
+    }, 2600);
+  }
+  const rampe = (t) => {
+    t = Math.min(1, Math.max(0, t));
+    const [a, b, k] = t < 0.5 ? [RAMPE[0], RAMPE[1], t * 2] : [RAMPE[1], RAMPE[2], (t - 0.5) * 2];
+    return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(",")})`;
+  };
+
+  // ------------------------------------------------------------ Calcul (moteur calcul.js)
+  function contourDe(m) {
+    if (m.forme === "trace" && m.trace) return m.trace.contour.map(([u, v]) => [(u * m.A) / m.trace.A, (v * m.B) / m.trace.B]);
+    return E.contourForme(m.forme, m.A, m.B);
+  }
+  function cerclageDe(m) {
+    return m.montage === "cercle" ? { profondeur: PROFONDEUR_CERCLE[m.cercle], biseauMode: "pct", biseau: m.biseau } : null;
+  }
+  /** Calcule un verre ; les réglages avancés (base, centre) ne s'appliquent qu'à l'indice choisi. */
+  function verre(oeil, indice, m, geometrie = state.geometrie) {
+    const rx = state.rx[oeil === "OD" ? "od" : "og"], c = state.centrage;
+    const choisi = indice === state.indice && geometrie === state.geometrie;
+    const r = E.calculerVerre({
+      oeil, sph: rx.sph, cyl: rx.cyl, axe: rx.axe, materiau: indice, geometrie,
+      base: choisi ? state.avance.base || undefined : undefined,
+      tcMin: choisi ? state.avance.tcMin || undefined : undefined,
+      precalibrage: state.avance.precal, diametrePalet: state.avance.palet || undefined,
+      eMin: E.MONTAGES[m.montage].eMin,
+      contour: contourDe(m), A: m.A, B: m.B, DBL: m.DBL,
+      demiEcart: oeil === "OD" ? c.pdOD : c.pdOG, hauteur: oeil === "OD" ? c.hOD : c.hOG,
+    });
+    r.cerclOpts = cerclageDe(m);
+    r.cercl = r.cerclOpts ? E.debordCerclage(r, r.cerclOpts) : null;
+    r.epMax = Math.max(r.bordMax.e, r.centre);
+    r.lieuMax = r.bordMax.e >= r.centre ? r.bordMax.zone : "centre";
+    return r;
+  }
+  const paire = (indice, m, geo) => ({ od: verre("OD", indice, m, geo), og: verre("OG", indice, m, geo) });
+  const maxPaire = (p) => (p.od.epMax >= p.og.epMax ? p.od : p.og);
+
+  function recalculer() {
+    const m = state.montures[state.slot], autre = state.montures[state.slot === "A" ? "B" : "A"];
+    try {
+      const cur = paire(state.indice, m);
+      const parIndice = {};
+      for (const mat of E.MATERIAUX) {
+        try { parIndice[mat.id] = paire(mat.id, m); } catch (e) { parIndice[mat.id] = { erreur: e.message }; }
+      }
+      let alt = null;
+      try { alt = paire(state.indice, autre); } catch (e) { alt = null; }
+      calc = { cur, std: paire("1.50", m, "spherique"), alt, parIndice };
+      $("erreurCalcul").hidden = true;
+    } catch (e) {
+      $("erreurCalcul").textContent = "Calcul impossible avec ces valeurs : " + e.message;
+      $("erreurCalcul").hidden = false;
+      return;
+    }
+    majColonne(); majKpi(); majArgumentaire(); majTableau(); majBiseau(); rendre3D();
+  }
+
+  // ------------------------------------------------------------ Colonne de gauche
+  function construireRx() {
+    $("lignesRx").innerHTML = ["od", "og"].map((o) => `
+      <div class="grid grid-cols-12 gap-2 items-center">
+        <div class="col-span-2 font-display font-bold text-sm text-navy-800 bg-slate-100 rounded-xl py-2 text-center">${o.toUpperCase()}</div>
+        ${["sph", "cyl"].map((f) => `
+        <div class="col-span-4 flex items-center bg-slate-50 border border-slate-200 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-optic-500">
+          <button type="button" data-action="pas" data-oeil="${o}" data-champ="${f}" data-val="-0.25" class="px-2 py-2 text-slate-500 hover:bg-slate-200/70 active:bg-slate-300 font-bold text-sm select-none" aria-label="Diminuer ${f === "sph" ? "sphère" : "cylindre"} ${o.toUpperCase()}">−</button>
+          <input id="${o}${f}" data-oeil="${o}" data-champ="${f}" type="text" inputmode="decimal" aria-label="${f === "sph" ? "Sphère" : "Cylindre"} ${o.toUpperCase()}" class="rx-in w-full min-w-0 bg-transparent text-center font-semibold text-sm text-navy-900 focus:outline-none">
+          <button type="button" data-action="pas" data-oeil="${o}" data-champ="${f}" data-val="0.25" class="px-2 py-2 text-slate-500 hover:bg-slate-200/70 active:bg-slate-300 font-bold text-sm select-none" aria-label="Augmenter ${f === "sph" ? "sphère" : "cylindre"} ${o.toUpperCase()}">+</button>
+        </div>`).join("")}
+        <div class="col-span-2"><input id="${o}axe" data-oeil="${o}" type="number" min="0" max="180" aria-label="Axe ${o.toUpperCase()}" class="axe-in w-full py-2 px-1 bg-slate-50 border border-slate-200 rounded-xl text-center font-semibold text-sm text-navy-900"></div>
+      </div>`).join("");
+  }
+  function cheminForme(pts) {
+    const b = E.boite(pts), k = Math.min(48 / b.A, 30 / b.B);
+    return pts.map(([u, v], i) => `${i ? "L" : "M"}${(30 + u * k).toFixed(1)} ${(19 - v * k).toFixed(1)}`).join("") + "Z";
+  }
+  function construireFormes() {
+    const m = state.montures[state.slot];
+    const formes = Object.entries(E.FORMES).map(([k, v]) => [k, v.replace("Papillon (cat-eye)", "Papillon").replace("Carrée arrondie", "Carrée arr.")]);
+    if (m.trace) formes.push(["trace", "Tracé OMA"]);
+    $("shapeGrid").innerHTML = formes.map(([k, nom]) => {
+      const sel = m.forme === k;
+      const pts = k === "trace" ? m.trace.contour : E.contourForme(k, m.A, m.B, 72);
+      return `<button type="button" role="radio" aria-checked="${sel}" tabindex="${sel ? 0 : -1}" data-action="forme" data-val="${k}"
+        class="flex flex-col items-center justify-center p-2 rounded-xl transition text-xs ${sel ? "border-2 border-optic-600 bg-optic-50/60 font-semibold text-navy-900" : "border border-slate-200 hover:border-slate-300 bg-white font-medium text-slate-700"}">
+        <svg class="w-11 h-7 mb-1" viewBox="0 0 60 38" aria-hidden="true"><path d="${cheminForme(pts)}" fill="${sel ? "#DBEAFE" : "none"}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        <span class="text-[11px]">${nom}</span></button>`;
+    }).join("");
+  }
+  function majColonne() {
+    const m = state.montures[state.slot];
+    for (const o of ["od", "og"]) {
+      for (const f of ["sph", "cyl"]) if (document.activeElement !== $(o + f)) $(o + f).value = fmtD(state.rx[o][f]).replace("−", "-");
+      if (document.activeElement !== $(o + "axe")) $(o + "axe").value = state.rx[o].axe;
+    }
+    $("selectIndex").value = state.indice;
+    $("selectGeo").value = state.geometrie;
+    $("lensBadgeThin").textContent = BADGES[state.indice];
+    const meca = state.indice === "1.50" && m.montage !== "cercle";
+    $("mechAlertBox").hidden = !meca;
+    if (meca) $("mechMountLabel").textContent = m.montage === "perce" ? "percé" : "nylor";
+    const expert = state.mode === "expert";
+    $("expertLensAccordionWrapper").hidden = !expert;
+    $("thAbbeCol").hidden = !expert; $("abbeFootnote").hidden = !expert; $("expertTabPill").hidden = !expert;
+    const od = calc.cur.od;
+    $("advBase").placeholder = `auto (${fmt(od.base, 2)} D)`;
+    $("advCentre").placeholder = `auto (${fmt(od.materiau.tcMin, 1)} mm)`;
+    $("selectPrecal").value = state.avance.precal ? "oui" : "non";
+    $("selectBlank").value = state.avance.palet || "";
+    const etiquette = (s) => { const f = state.montures[s]; return `· ${FORMES_COURTES[f.forme]} ${fmt(f.A, 0)}`; };
+    $("labelSlotA").textContent = etiquette("A"); $("labelSlotB").textContent = etiquette("B");
+    $("activeSlotBadge").textContent = `(monture ${state.slot})`;
+    for (const s of ["A", "B"]) {
+      const on = state.slot === s;
+      $("btnSlot" + s).className = "px-2.5 py-1.5 rounded-lg text-xs font-semibold transition " + (on ? "bg-navy-800 text-white shadow-sm" : "text-navy-800 hover:bg-white/70");
+      $("btnSlot" + s).setAttribute("aria-pressed", on);
+    }
+    for (const [id, md] of [["btnModeClient", "client"], ["btnModeExpert", "expert"]]) {
+      const on = state.mode === md;
+      $(id).className = "flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all " + (on ? (md === "expert" ? "bg-navy-800 text-white shadow-sm" : "bg-white text-navy-800 shadow-sm") : "text-slate-600 hover:text-navy-800");
+      $(id).setAttribute("aria-pressed", on);
+    }
+    construireFormes();
+    $("selectMount").value = m.montage;
+    for (const [id, k] of [["inputCalA", "A"], ["inputCalB", "B"], ["inputBridge", "DBL"]]) if (document.activeElement !== $(id)) $(id).value = m[k];
+    $("selectRimMat").value = m.cercle;
+    $("bevelSlider").value = m.biseau; $("bevelSliderTab").value = m.biseau;
+    const cercle = m.montage === "cercle";
+    $("rimBevelBox").style.opacity = cercle ? "1" : ".55";
+    $("bevelSlider").disabled = !cercle; $("selectRimMat").disabled = !cercle; $("rimOffNote").hidden = cercle;
+    $("bevelPctBadge").textContent = `${m.biseau} % depuis l'avant`;
+    $("bevelInlineBadge").textContent = `${m.biseau} % avant`;
+    $("bevelHintText").textContent = m.biseau === 33 ? "1/3 avant · 2/3 arrière (standard)" : `${m.biseau} % avant · ${100 - m.biseau} % arrière`;
+    for (const k of ["pdOD", "pdOG", "hOD", "hOG"]) if (document.activeElement !== $(k)) $(k).value = state.centrage[k];
+    $("omaBadgeHeader").hidden = !m.trace;
+    $("omaBtnText").textContent = m.trace ? `Tracé ${m.nomTrace} actif (retirer)` : "Importer un tracé exact OMA / VCA";
+    const geo = state.geometrie === "aspherique" ? "asphérique" : "sphérique";
+    $("liveSummaryShort").textContent = `${od.materiau.nom} ${geo} · monture ${state.slot} : ${E.FORMES[m.forme] || "Tracé OMA"} ${fmt(m.A, 0)}-${fmt(m.DBL, 0)}`;
+    // onglets
+    for (const [k, id, panel] of [["3d", "tabBtn3d", "tabPanel3d"], ["compare", "tabBtnCompare", "tabPanelCompare"], ["bevel", "tabBtnBevel", "tabPanelBevel"]]) {
+      const on = state.onglet === k;
+      $(panel).hidden = !on;
+      $(id).setAttribute("aria-selected", on);
+      $(id).className = "tab-nav-btn border-b-2 font-display text-xs sm:text-sm px-3 sm:px-4 py-3 transition whitespace-nowrap flex items-center gap-2 " +
+        (on ? "border-optic-600 text-optic-600 font-bold" : "border-transparent text-slate-600 hover:text-navy-800 font-semibold");
+    }
+  }
+
+  // ------------------------------------------------------------ KPI
+  function majKpi() {
+    const { cur, std, alt } = calc;
+    const dom = maxPaire(cur), domStd = dom.oeil === "OD" ? std.od : std.og;
+    const curMax = dom.epMax, stdMax = domStd.epMax;
+    const ref150 = state.indice === "1.50" && state.geometrie === "spherique";
+    $("kpiMaxLabel").textContent = dom.lieuMax === "centre" ? "Épaisseur max (au centre)" : "Épaisseur max au bord";
+    $("kpiMaxEdge").textContent = `${fmt(curMax)} mm`;
+    $("kpiRefEdge").textContent = ref150 ? "réf. 1.50" : `${fmt(stdMax)} mm (1.50)`;
+    $("kpiRefEdge").classList.toggle("line-through", !ref150);
+    const echelle = Math.max(curMax, stdMax, 11);
+    $("kpiBarCurrent").style.width = `${Math.round((curMax / echelle) * 100)}%`;
+    $("kpiBarStd").style.width = `${Math.round((stdMax / echelle) * 100)}%`;
+    $("kpiEyeLabel").textContent = `${dom.oeil} · ${fmt(curMax)}`;
+    $("kpiStdLabel").textContent = `${fmt(stdMax)} mm`;
+
+    const gain = Math.round(((curMax - stdMax) / stdMax) * 100);
+    const pct = $("kpiThinPct"), badge = $("kpiThinBadge");
+    if (gain < 0) {
+      pct.textContent = `${fmt(gain, 0)} %`; pct.className = "font-display font-extrabold text-3xl text-emerald-600";
+      badge.textContent = "plus fin que le 1.50"; badge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200";
+    } else {
+      pct.textContent = gain > 0 ? `+${gain} %` : "Réf."; pct.className = "font-display font-extrabold text-3xl text-slate-700";
+      badge.textContent = gain > 0 ? "plus épais que le 1.50" : "indice de base"; badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full border bg-slate-100 text-slate-600 border-slate-200";
+    }
+    const autre = state.slot === "A" ? "B" : "A", fAutre = state.montures[autre];
+    const nomAutre = `${FORMES_COURTES[fAutre.forme]} ${fmt(fAutre.A, 0)}`;
+    if (!alt) {
+      $("kpiFrameBonusText").textContent = `Monture ${autre} : calcul impossible avec ces mesures.`;
+    } else {
+      const diff = curMax - maxPaire(alt).epMax;
+      $("kpiFrameBonusText").innerHTML = diff > 0.15
+        ? `Conseil monture : <strong class="text-navy-800">monture ${autre} (${nomAutre})</strong> fait gagner encore <strong class="text-emerald-600">${fmt(diff)} mm</strong>.`
+        : diff < -0.15
+          ? `<strong class="text-emerald-700">Bon choix :</strong> la monture ${state.slot} réduit le bord de <strong>${fmt(-diff)} mm</strong> par rapport à la ${autre}.`
+          : `Montures A et B donnent une épaisseur quasi identique pour cette correction.`;
+    }
+    $("kpiQuickSwitch").textContent = `Voir ${autre} →`;
+    const poids = cur.od.poids + cur.og.poids, poidsStd = std.od.poids + std.og.poids, dp = poids - poidsStd;
+    $("kpiPairWeight").textContent = `${fmt(poids)} g`;
+    const w = $("kpiWeightDiff");
+    if (dp < -0.2) { w.textContent = `${fmt(dp)} g sur le nez`; w.className = "text-xs font-bold px-2 py-0.5 rounded-full text-emerald-700 bg-emerald-50 border border-emerald-200"; }
+    else { w.textContent = dp > 0.2 ? `+${fmt(dp)} g` : "poids standard"; w.className = "text-xs font-semibold px-2 py-0.5 rounded-full text-slate-600 bg-slate-100"; }
+    $("kpiWeightOD").textContent = `${fmt(cur.od.poids)} g`; $("kpiWeightOG").textContent = `${fmt(cur.og.poids)} g`;
+    const pal = cur.od.palet;
+    $("kpiPaletNote").textContent = pal.tropPetit ? `⚠ palet Ø${pal.diametre} trop petit` : `palet Ø${pal.diametre}${pal.precalibrage ? " précalibré" : ""}`;
+    $("kpiPaletNote").className = pal.tropPetit ? "text-amber-700 font-semibold" : "text-slate-500";
+  }
+
+  // ------------------------------------------------------------ Argumentaire
+  function majArgumentaire() {
+    const { cur, std } = calc;
+    const mat = cur.od.materiau, geo = state.geometrie === "aspherique" ? "asphérique" : "sphérique";
+    const dom = maxPaire(cur), domStd = dom.oeil === "OD" ? std.od : std.og;
+    const poids = cur.od.poids + cur.og.poids, poidsStd = std.od.poids + std.og.poids;
+    const gain = Math.round(((domStd.epMax - dom.epMax) / domStd.epMax) * 100);
+    const lieu = dom.lieuMax === "centre" ? "le centre" : "le bord le plus épais";
+    if (state.indice === "1.50" && state.geometrie === "spherique") {
+      $("pitchHeadline").textContent = `En organique 1.50 standard, ${lieu} atteint ${fmt(dom.epMax)} mm pour ${fmt(poids)} g les deux verres.`;
+      $("pitchSubtext").textContent = "Choisissez un verre aminci (1.60 ou 1.67) ou passez sur la monture B pour montrer tout de suite le gain esthétique.";
+    } else if (gain <= 0) {
+      $("pitchHeadline").textContent = `En ${mat.nom} ${geo}, ${lieu} mesure ${fmt(dom.epMax)} mm, sans gain d'épaisseur face au 1.50 (${fmt(domStd.epMax)} mm).`;
+      $("pitchSubtext").textContent = `L'intérêt est ailleurs : ${fmt(poids)} g les deux verres${mat.id === "1.53" || mat.id === "1.59" ? ", meilleure résistance aux chocs" : ""}.`;
+    } else {
+      $("pitchHeadline").textContent = `En ${mat.nom} ${geo}, ${lieu} passe de ${fmt(domStd.epMax)} mm (1.50) à ${fmt(dom.epMax)} mm : ${gain} % plus fin et ${fmt(Math.max(0, poidsStd - poids))} g de moins.`;
+      const arr = dom.cercl ? dom.cercl.derriereMax.mm : 0, arrStd = domStd.cercl ? domStd.cercl.derriereMax.mm : 0;
+      $("pitchSubtext").textContent = !dom.cercl
+        ? "Monture sans cercle : la tranche du verre reste visible, l'amincissement se voit d'autant plus."
+        : arr > 0.1
+          ? `Avec le cercle de ${fmt(dom.cercl.profondeur)} mm, le verre dépasse au plus de ${fmt(arr)} mm derrière (au lieu de ${fmt(Math.max(0, arrStd))} mm en 1.50) : bien plus discret de profil.`
+          : "Le verre est entièrement logé dans l'épaisseur du cercle : rien ne dépasse de profil.";
+    }
+  }
+
+  // ------------------------------------------------------------ Tableau des indices
+  function indiceRecommande() {
+    const m = state.montures[state.slot];
+    const p = Math.max(Math.abs(calc.cur.od.equivalentSpherique), Math.abs(calc.cur.og.equivalentSpherique));
+    if (m.montage !== "cercle" && p < 3.25) return "1.53";
+    if (p >= 6.25) return "1.67";
+    if (p < 2.25 && m.montage === "cercle") return "1.50";
+    return "1.60";
+  }
+  function majTableau() {
+    const m = state.montures[state.slot];
+    $("compareContextPill").textContent = `Monture ${state.slot} : ${E.FORMES[m.forme] || "Tracé OMA"} ${fmt(m.A, 0)}-${fmt(m.DBL, 0)} · ${state.geometrie === "aspherique" ? "asphérique" : "sphérique"}`;
+    const rec = indiceRecommande(), expert = state.mode === "expert";
+    const ref = calc.parIndice["1.50"];
+    const refOD = ref.od.epMax, refOG = ref.og.epMax, refP = ref.od.poids + ref.og.poids;
+    const echelle = Math.max(...E.MATERIAUX.map((x) => calc.parIndice[x.id].od ? Math.max(calc.parIndice[x.id].od.epMax, calc.parIndice[x.id].og.epMax) : 0));
+    $("indicesTableBody").innerHTML = E.MATERIAUX.map((mat) => {
+      const row = calc.parIndice[mat.id], sel = state.indice === mat.id;
+      if (row.erreur) return `<tr><td class="py-3.5 pl-4 pr-2"></td><td class="py-3.5 px-3 text-navy-900">${NOMS[mat.id]}</td><td colspan="6" class="py-3.5 px-3 text-xs text-amber-700">${row.erreur}</td></tr>`;
+      const p = row.od.poids + row.og.poids;
+      const ep = Math.max(row.od.epMax, row.og.epMax), gain = Math.round(((ep - Math.max(refOD, refOG)) / Math.max(refOD, refOG)) * 100);
+      const barre = (v, cls) => `<div class="w-20 h-2 bg-slate-200/70 rounded-full overflow-hidden hidden sm:block"><div class="h-full ${cls} rounded-full" style="width:${Math.round((v / echelle) * 100)}%"></div></div>`;
+      return `<tr data-action="indice" data-val="${mat.id}" tabindex="0" aria-selected="${sel}" class="cursor-pointer transition ${sel ? "bg-optic-50/90 font-semibold" : "hover:bg-slate-50"}">
+        <td class="py-3.5 pl-4 pr-2"><div class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${sel ? "border-optic-600 bg-optic-600" : "border-slate-300 bg-white"}">${sel ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ""}</div></td>
+        <td class="py-3.5 px-3"><div class="flex items-center gap-2 flex-wrap"><span class="text-navy-900 font-semibold">${NOMS[mat.id]}</span>${mat.id === rec ? '<span class="text-[10px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Recommandé</span>' : ""}</div></td>
+        <td class="py-3.5 px-3"><div class="flex items-center gap-2.5"><span class="w-11 text-navy-900 font-semibold tabular-nums">${fmt(row.od.epMax)}</span>${barre(row.od.epMax, sel ? "bg-optic-600" : "bg-sky-400")}</div></td>
+        <td class="py-3.5 px-3"><div class="flex items-center gap-2.5"><span class="w-11 text-navy-900 tabular-nums">${fmt(row.og.epMax)}</span>${barre(row.og.epMax, sel ? "bg-optic-600" : "bg-sky-400")}</div></td>
+        <td class="py-3.5 px-3 text-slate-600 hidden md:table-cell tabular-nums">${fmt(row.od.centre)} / ${fmt(row.og.centre)} mm</td>
+        <td class="py-3.5 px-3"><div class="flex items-center gap-2"><span class="w-12 text-navy-900 tabular-nums whitespace-nowrap">${fmt(p)} g</span><div class="w-16 h-2 bg-slate-200/70 rounded-full overflow-hidden hidden lg:block"><div class="h-full bg-emerald-500 rounded-full" style="width:${Math.round((p / Math.max(refP, 1)) * 100)}%"></div></div></div></td>
+        <td class="py-3.5 px-3 text-right">${mat.id === "1.50" ? '<span class="text-xs text-slate-400 font-medium">Réf.</span>' : `<span class="inline-block text-xs font-bold ${gain < 0 ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-slate-600 bg-slate-100 border-slate-200"} border px-2 py-0.5 rounded-full tabular-nums">${gain > 0 ? "+" : ""}${fmt(gain, 0)} %</span>`}</td>
+        <td class="py-3.5 pl-3 pr-4 text-right text-slate-600 font-mono text-xs" ${expert ? "" : "hidden"}>${mat.abbe}</td></tr>`;
+    }).join("");
+  }
+
+  // ------------------------------------------------------------ Onglet biseau
+  function biseauOptimal() {
+    const m = state.montures[state.slot];
+    if (m.montage !== "cercle") return null;
+    const D = PROFONDEUR_CERCLE[m.cercle];
+    const emax = Math.max(calc.cur.od.bordMax.e, calc.cur.og.bordMax.e);
+    return Math.max(0, Math.min(50, Math.floor((100 * D) / (2 * emax))));
+  }
+  function carteBord(titre, b, echelle, cercle) {
+    const s = echelle, W = 190, H = 122, yG = 58;
+    const z = cercle ? b.biseau : b.e / 2;
+    const Y = (v) => yG + (v - z) * s;
+    const x0 = 14, x1 = cercle ? 116 : 150, tip = x1 + 10;
+    const yAv = Y(0), yAr = Y(b.e);
+    const verre = `${x0},${yAv} ${x1},${yAv} ${tip},${Y(z)} ${x1},${yAr} ${x0},${yAr}`;
+    let svg = "";
+    if (cercle) {
+      const yH = Y(b.biseau - b.profondeur / 2), yB = Y(b.biseau + b.profondeur / 2);
+      svg += `<line x1="10" y1="${yH}" x2="176" y2="${yH}" stroke="#94A3B8" stroke-dasharray="3,3"/><line x1="10" y1="${yB}" x2="176" y2="${yB}" stroke="#94A3B8" stroke-dasharray="3,3"/>`;
+      svg += `<path d="M${x1} ${yH}H180V${yB}H${x1}V${Y(b.biseau) + 7}L${tip} ${Y(b.biseau)}L${x1} ${Y(b.biseau) - 7}Z" fill="#1E3A5F"/>`;
+      svg += `<clipPath id="c${titre}${b.oeil}"><rect x="0" y="${yH}" width="${W}" height="${yB - yH}"/></clipPath>`;
+      svg += `<polygon points="${verre}" fill="#F59E0B" opacity=".9"/>`;
+      svg += `<polygon points="${verre}" fill="#93C5FD" clip-path="url(#c${titre}${b.oeil})"/>`;
+    } else {
+      svg += `<polygon points="${verre}" fill="#93C5FD"/>`;
+    }
+    svg += `<polygon points="${verre}" fill="none" stroke="#1E3A8A" stroke-width="1"/>`;
+    svg += `<text x="16" y="${Math.max(10, yAv - 4)}" font-size="9" fill="#64748B">avant</text><text x="16" y="${Math.min(H - 3, yAr + 11)}" font-size="9" fill="#64748B">arrière</text>`;
+    const etat = (mm) => mm > 0.05 ? `<span class="text-amber-700 font-semibold">dépasse ${fmt(mm)} mm</span>`
+      : `<span class="text-emerald-700 font-semibold">${mm > -0.08 ? "affleure" : `logé (retrait ${fmt(-mm)} mm)`}</span>`;
+    return `<div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm flex flex-col justify-between">
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-28 bg-slate-50/70 rounded-xl border border-slate-100" role="img" aria-label="Bord ${titre} : ${fmt(b.e)} mm">${svg}</svg>
+      <div class="mt-2.5 space-y-0.5 text-xs">
+        <div class="flex items-center justify-between gap-2"><strong class="text-navy-900">${titre}</strong><span class="font-semibold text-slate-600">bord ${fmt(b.e)} mm</span></div>
+        ${cercle ? `<div class="text-[11px] text-slate-500 flex justify-between gap-2"><span>Devant :</span>${etat(b.devant)}</div>
+        <div class="text-[11px] text-slate-500 flex justify-between gap-2"><span>Derrière :</span>${etat(b.derriere)}</div>` : ""}
+      </div></div>`;
+  }
+  function coupeSVG(r) {
+    const pts = E.coupe(r, "h");
+    if (!pts.length) return "";
+    const exag = 2.5, W = 340, H = 140;
+    const s0 = pts[0].s, s1 = pts[pts.length - 1].s;
+    const kx = 250 / (s1 - s0);
+    const inverse = r.oeil === "OG";
+    const X = (s) => 45 + (inverse ? s1 - s : s - s0) * kx;
+    const zAv = (p) => p.avant, zAr = (p) => p.avant + exag * (p.arriere - p.avant);
+    let zMin = Math.min(...pts.map(zAv)), zMax = Math.max(...pts.map(zAr));
+    const m = state.montures[state.slot], cercle = r.cerclOpts;
+    const ends = [pts[0], pts[pts.length - 1]];
+    const rimZ = (p) => { const e = p.arriere - p.avant, b = E.positionBiseau(e, cercle); return [p.avant + exag * (b - cercle.profondeur / 2), p.avant + exag * (b + cercle.profondeur / 2)]; };
+    if (cercle) for (const p of ends) { const [a, b] = rimZ(p); zMin = Math.min(zMin, a); zMax = Math.max(zMax, b); }
+    const ky = Math.min(kx, 80 / (zMax - zMin));
+    const Y = (z) => 24 + (z - zMin) * ky;
+    let d = pts.map((p, i) => `${i ? "L" : "M"}${X(p.s).toFixed(1)} ${Y(zAv(p)).toFixed(1)}`).join("");
+    d += pts.slice().reverse().map((p) => `L${X(p.s).toFixed(1)} ${Y(zAr(p)).toFixed(1)}`).join("") + "Z";
+    let rims = "";
+    if (cercle) for (const [p, dir] of [[ends[0], -1], [ends[1], 1]]) {
+      const [a, b] = rimZ(p), x = X(p.s), sens = (inverse ? -dir : dir);
+      rims += `<rect x="${sens < 0 ? x - 8 : x - 1}" y="${Y(a)}" width="9" height="${Y(b) - Y(a)}" rx="2" fill="#0F294A"/>`;
+    }
+    const tLeft = inverse ? ends[1] : ends[0], tRight = inverse ? ends[0] : ends[1];
+    const nomG = r.oeil === "OD" ? "temporal" : "nasal", nomD = r.oeil === "OD" ? "nasal" : "temporal";
+    const ep = (p) => fmt(p.arriere - p.avant);
+    const cx = X(pts[Math.round(pts.length / 2)].s);
+    const b4 = Object.fromEntries(E.quatreBords(r).map((x) => [x.nom, x]));
+    return `<div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 space-y-2">
+      <div class="flex items-center justify-between gap-2 text-xs flex-wrap"><strong class="text-navy-900">${r.oeil} · coupe horizontale (vue de dessus)</strong>
+        <span class="text-slate-500">centre ${fmt(r.centre)} mm · haut ${fmt(b4.haut.e)} / bas ${fmt(b4.bas.e)} mm</span></div>
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-36" role="img" aria-label="Coupe horizontale ${r.oeil}">
+        <path d="${d}" fill="#BFDBFE" stroke="#1E3A8A" stroke-width="1.4"/>${rims}
+        <line x1="${cx}" y1="14" x2="${cx}" y2="${H - 22}" stroke="#64748B" stroke-dasharray="3,3"/>
+        <text x="${cx}" y="11" text-anchor="middle" font-size="10" fill="#334155" font-weight="600">centre ${fmt(r.centre)} mm</text>
+        <text x="40" y="${H - 6}" font-size="10" fill="#0F294A" font-weight="600">${nomG} ${ep(tLeft)} mm</text>
+        <text x="300" y="${H - 6}" text-anchor="end" font-size="10" fill="#0F294A" font-weight="600">${nomD} ${ep(tRight)} mm</text>
+      </svg></div>`;
+  }
+  function syntheseCarte(r, titre) {
+    const dh = r.decentrement.horizontal, dv = r.decentrement.vertical, p = r.palet;
+    const deb = (mm, zone) => !r.cercl ? '<span class="text-slate-500">sans cercle</span>' : mm > 0.08
+      ? `<span class="text-amber-700 font-semibold">${fmt(mm)} mm · ${zone}</span>` : '<span class="text-emerald-700 font-semibold">non (logé)</span>';
+    const ligne = (k, v) => `<div class="flex justify-between gap-3 py-0.5"><span class="text-slate-500">${k}</span><strong class="text-slate-800 text-right">${v}</strong></div>`;
+    return `<div class="rounded-2xl border border-slate-200 bg-white p-4 text-xs space-y-1.5">
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 flex-wrap"><span class="font-display font-bold text-sm text-navy-900">${titre}</span>
+        <span class="text-slate-500 font-medium">${fmtD(r.equivalentSpherique)} D éq. sph · base ${fmt(r.base, 2)}</span></div>
+      ${ligne("Bord le plus épais", `<span class="text-navy-900 text-sm">${fmt(r.bordMax.e)} mm (${r.bordMax.zone})</span>`)}
+      ${ligne("Bord le plus fin", `${fmt(r.bordMin.e)} mm (${r.bordMin.zone})`)}
+      ${ligne("Épaisseur centre", `${fmt(r.centre)} mm`)}
+      ${ligne("Poids estimé du verre", `${fmt(r.poids)} g`)}
+      ${ligne("Décentrement", `${dh >= 0 ? "nasal" : "temporal"} ${fmt(Math.abs(dh))} · ${dv >= 0 ? "haut" : "bas"} ${fmt(Math.abs(dv))} mm`)}
+      ${ligne("Palet utile / retenu", `Ø ${fmt(r.diametreMini, 0)} → Ø ${p.diametre}${p.precalibrage ? " précalibré" : ` rond (bord ${fmt(p.bord.min)} mm)`}${p.tropPetit ? ' <span class="text-amber-700">trop petit</span>' : ""}`)}
+      <div class="flex justify-between gap-3 py-0.5"><span class="text-slate-500">Dépasse devant</span>${r.cercl ? deb(r.cercl.devantMax.mm, r.cercl.devantMax.zone) : deb(0)}</div>
+      <div class="flex justify-between gap-3 py-0.5"><span class="text-slate-500">Dépasse derrière</span>${r.cercl ? deb(r.cercl.derriereMax.mm, r.cercl.derriereMax.zone) : deb(0)}</div>
+    </div>`;
+  }
+  function majBiseau() {
+    const { od, og } = calc.cur, m = state.montures[state.slot];
+    const cercle = m.montage === "cercle", opts = cerclageDe(m);
+    const bords = { OD: E.quatreBords(od, opts), OG: E.quatreBords(og, opts) };
+    let haut = 0, bas = 0;
+    for (const l of Object.values(bords)) for (const b of l) {
+      const z = cercle ? b.biseau : b.e / 2;
+      haut = Math.max(haut, z, cercle ? b.profondeur / 2 : 0); bas = Math.max(bas, b.e - z, cercle ? b.profondeur / 2 : 0);
+    }
+    const echelle = Math.min(11, 50 / Math.max(haut, bas));
+    const titres = { haut: "Haut", bas: "Bas", nasal: "Nasal", temporal: "Temporal" };
+    for (const o of ["OD", "OG"]) $("bevelCards" + o).innerHTML = bords[o].map((b) => carteBord(titres[b.nom], { ...b, oeil: o }, echelle, cercle)).join("");
+    $("bevelNoRim").hidden = cercle;
+    $("bevelTopBox").hidden = !cercle;
+    const opt = biseauOptimal();
+    if (opt !== null) {
+      const D = opts.profondeur;
+      const arr = Math.max(...[od, og].map((r) => Math.max(...r.bords.map((e) => e * (1 - opt / 100) - D / 2))));
+      $("bevelRecommendationText").innerHTML = `Recommandation atelier : biseau à <strong>${opt} %</strong> de la face avant pour que rien ne dépasse devant (dépassement arrière max : ${fmt(Math.max(0, arr))} mm).`;
+    }
+    $("crossSectionGrid").innerHTML = coupeSVG(od) + coupeSVG(og);
+    $("techSummaryGrid").innerHTML = syntheseCarte(od, "Œil droit (OD)") + syntheseCarte(og, "Œil gauche (OG)");
+  }
+
+  // ------------------------------------------------------------ 3D côte à côte
+  const groupe3d = window.Vue3D && window.THREE ? window.Vue3D.groupe() : null;
+  const vues3d = new Map();
+  const CAMERAS = { "34": [0.28, -0.62], profile: [0.05, -1.48], top: [1.32, -0.15], heatmap: [0, 0] };
+  if (groupe3d) { [groupe3d.etat.rx, groupe3d.etat.ry] = CAMERAS["34"]; }
+
+  function panneaux3D() {
+    const v = state.vue, o = v.oeil === "OD" ? "od" : "og";
+    const mA = state.montures.A, mB = state.montures.B, mCur = state.montures[state.slot];
+    const nomCourt = (id) => NOMS[id].replace("Organique ", "").replace(" standard", " std");
+    if (v.mode === "index") return [
+      { titre: `1.50 standard (réf.)`, r: calc.std[o], m: mCur, clair: true },
+      { titre: `${nomCourt(state.indice)}`, r: calc.cur[o], m: mCur },
+    ];
+    if (v.mode === "frame") {
+      const res = [];
+      for (const [s, mm] of [["A", mA], ["B", mB]]) {
+        try { res.push({ titre: `Monture ${s} · ${FORMES_COURTES[mm.forme]} ${fmt(mm.A, 0)}`, r: verre(v.oeil, state.indice, mm), m: mm, clair: s !== state.slot }); }
+        catch (e) { res.push({ titre: `Monture ${s}`, erreur: e.message }); }
+      }
+      return res;
+    }
+    if (v.mode === "pair") return [{ titre: "Œil droit (OD)", r: calc.cur.od, m: mCur }, { titre: "Œil gauche (OG)", r: calc.cur.og, m: mCur }];
+    const ids = [...v.choix].sort((a, b) => E.materiau(a).n - E.materiau(b).n);
+    return ids.map((id) => {
+      const p = calc.parIndice[id];
+      return p.erreur ? { titre: nomCourt(id), erreur: p.erreur } : { titre: nomCourt(id), r: p[o], m: mCur, id };
+    });
+  }
+
+  function rendre3D() {
+    $("choixIndices").hidden = state.vue.mode !== "choix";
+    document.querySelectorAll("#pucesIndices input").forEach((cb) => { cb.checked = state.vue.choix.includes(cb.value); });
+    document.querySelectorAll(".cam-btn").forEach((b) => {
+      const on = b.dataset.val === state.vue.camera;
+      b.className = "cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition " + (on ? "bg-navy-800 text-white shadow-sm" : "text-slate-600 hover:bg-white");
+      b.setAttribute("aria-pressed", on);
+    });
+    document.querySelectorAll(".cmp-btn").forEach((b) => {
+      const on = b.dataset.val === state.vue.mode;
+      b.className = "cmp-btn px-3 py-1.5 rounded-lg text-xs transition " + (on ? "bg-optic-600 text-white font-bold" : "text-navy-800 hover:bg-optic-50 font-semibold");
+      b.setAttribute("aria-pressed", on);
+    });
+    $("select3dEye").value = state.vue.oeil;
+    $("select3dEye").disabled = state.vue.mode === "pair";
+    if (state.onglet !== "3d") return;
+    const scene = $("scene3d");
+    if (!groupe3d) { scene.innerHTML = '<p class="p-6 text-sm text-slate-500">Vue 3D indisponible : la bibliothèque 3D n\'a pas pu être chargée (connexion internet requise).</p>'; return; }
+    const pans = panneaux3D();
+    // Réutilise les mêmes canvas (contextes WebGL limités) : 3 emplacements au plus.
+    while (scene.children.length < 3) {
+      const d = document.createElement("div");
+      d.className = "relative h-[300px] sm:h-[400px] rounded-xl overflow-hidden";
+      d.innerHTML = `<canvas class="vue3d-canvas" aria-label="Verre en 3D, à faire tourner"></canvas>
+        <div class="absolute top-2.5 left-2.5 right-2.5 pointer-events-none flex"><div class="tag3d px-3 py-1.5 rounded-xl shadow-sm text-xs"></div></div>
+        <p class="err3d hidden absolute inset-x-3 top-14 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2"></p>`;
+      scene.appendChild(d);
+    }
+    scene.className = `grid gap-3 rounded-2xl bg-gradient-to-b from-slate-50 via-slate-100/70 to-slate-200/50 border border-slate-200/90 p-2 select-none grid-cols-1 ${pans.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`;
+    const ok = pans.filter((p) => p.r);
+    const echelle = ok.length ? { tMin: Math.min(...ok.map((p) => Math.min(p.r.centre, p.r.bordMin.e))), tMax: Math.max(...ok.map((p) => p.r.epMax)) } : null;
+    const cadrage = { largeur: Math.max(...pans.filter((p) => p.m).map((p) => p.m.A)) + 10, hauteur: Math.max(...pans.filter((p) => p.m).map((p) => p.m.B)) + 16 };
+    const refEp = ok[0] ? ok[0].r.epMax : 0;
+    [...scene.children].forEach((cell, i) => {
+      const p = pans[i];
+      cell.hidden = !p;
+      if (!p) return;
+      const tag = cell.querySelector(".tag3d"), err = cell.querySelector(".err3d");
+      const sombre = !p.clair && (state.vue.mode !== "choix" || i === pans.length - 1);
+      tag.className = "tag3d px-3 py-1.5 rounded-xl shadow-sm text-xs " + (sombre ? "bg-navy-800/95 text-white" : "bg-white/90 border border-slate-200 text-navy-900");
+      if (p.erreur) { tag.textContent = p.titre; err.textContent = p.erreur; err.classList.remove("hidden"); return; }
+      err.classList.add("hidden");
+      const ecart = p.r === ok[0].r || !refEp ? "" : ` · ${fmt(((p.r.epMax - refEp) / refEp) * 100, 0)} %`;
+      tag.innerHTML = `<strong>${p.titre}</strong> <span class="${sombre ? "text-optic-100" : "text-slate-500"}">${fmt(p.r.epMax)} mm${ecart}</span>`;
+    });
+    // Rendu après mise en page (les canvas doivent avoir une taille)
+    requestAnimationFrame(() => {
+      [...scene.children].forEach((cell, i) => {
+        const p = pans[i];
+        if (!p || !p.r) return;
+        const cv = cell.querySelector("canvas");
+        if (!vues3d.has(cv)) vues3d.set(cv, window.Vue3D.creer(cv, groupe3d));
+        vues3d.get(cv).maj({ od: p.r, og: p.r, p: { A: p.m.A, B: p.m.B, DBL: p.m.DBL }, cercl: p.r.cerclOpts },
+          { rampe, cadre: CADRE, exag: state.vue.exag, voirCercle: state.vue.cercle, oeil: p.r.oeil, echelle, fixeZ: true, cadrage });
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ Fiche conseil
+  function resume() {
+    const { cur, std } = calc, m = state.montures[state.slot];
+    const curMax = Math.max(cur.od.epMax, cur.og.epMax), stdMax = Math.max(std.od.epMax, std.og.epMax);
+    const curW = cur.od.poids + cur.og.poids, stdW = std.od.poids + std.og.poids;
+    const gain = Math.round(((stdMax - curMax) / stdMax) * 100);
+    const geo = state.geometrie === "aspherique" ? "asphérique" : "sphérique";
+    const texte = `Étude Calibre & Épaisseur — ${cur.od.materiau.nom} ${geo} sur monture ${E.FORMES[m.forme] || "tracé OMA"} ${fmt(m.A, 0)}-${fmt(m.DBL, 0)}. `
+      + `OD ${fmtD(state.rx.od.sph)} (${fmtD(state.rx.od.cyl)}) ${state.rx.od.axe}° · OG ${fmtD(state.rx.og.sph)} (${fmtD(state.rx.og.cyl)}) ${state.rx.og.axe}°. `
+      + `Épaisseur max ${fmt(curMax)} mm contre ${fmt(stdMax)} mm en 1.50 standard${gain > 0 ? ` (${gain} % plus fin)` : ""}, poids des 2 verres ${fmt(curW)} g contre ${fmt(stdW)} g. Estimation indicative.`;
+    return { texte, curMax, stdMax, curW, stdW, gain, geo, m };
+  }
+  function ouvrirDevis() {
+    const r = resume();
+    $("modalLensTitle").textContent = `Option retenue : ${calc.cur.od.materiau.nom} ${r.geo}`;
+    $("modalSummaryParagraph").innerHTML = `Monture ${E.FORMES[r.m.forme] || "tracé OMA"} (${fmt(r.m.A, 0)}-${fmt(r.m.DBL, 0)}) · vos verres font <strong>${fmt(r.curMax)} mm</strong> au plus épais`
+      + (r.gain > 0 ? ` : <strong>${r.gain} % plus fins</strong> et <strong>${fmt(Math.max(0, r.stdW - r.curW))} g plus légers</strong> qu'en 1.50 standard.` : ".");
+    $("modalStdThick").textContent = `${fmt(r.stdMax)} mm`;
+    $("modalStdWeight").textContent = `Poids des 2 verres : ${fmt(r.stdW)} g`;
+    $("modalSelThick").textContent = r.gain > 0 ? `${fmt(r.curMax)} mm (−${r.gain} %)` : `${fmt(r.curMax)} mm`;
+    $("modalSelWeight").textContent = `Poids des 2 verres : ${fmt(r.curW)} g`;
+    $("resumeTexte").value = r.texte;
+    const box = $("qrBox");
+    if (window.qrcode) {
+      try {
+        window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs["UTF-8"];
+        const qr = window.qrcode(0, "L");
+        qr.addData(r.texte, "Byte"); qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 3, margin: 0, scalable: true, alt: "QR code du résumé" });
+        const svg = box.querySelector("svg"); if (svg) { svg.setAttribute("width", "100%"); svg.setAttribute("height", "100%"); }
+      } catch (e) { box.textContent = "QR code indisponible : copiez le résumé."; }
+    } else box.textContent = "QR code indisponible hors connexion : copiez le résumé.";
+    $("quoteModal").hidden = false;
+    $("quoteModal").querySelector("[data-action=fermerDevis]").focus();
+  }
+  function fermerDevis() { $("quoteModal").hidden = true; }
+
+  // ------------------------------------------------------------ Actions
+  function action(nom, el) {
+    const m = state.montures[state.slot], val = el && el.dataset.val;
+    switch (nom) {
+      case "mode": state.mode = val; toast(val === "expert" ? "Mode Expert : paramètres avancés, Abbe et analyse atelier" : "Mode Client : interface épurée, orientée bénéfices", val === "expert" ? "🔬" : "👋"); break;
+      case "exemple": { const v = state.vue, md = state.mode; state = exemple(); state.vue = v; state.mode = md; toast("Exemple pré-rempli restauré", "🔄"); break; }
+      case "slot": state.slot = val; toast(`Monture ${val} : ${E.FORMES[state.montures[val].forme] || "tracé OMA"} ${fmt(state.montures[val].A, 0)}-${fmt(state.montures[val].DBL, 0)}`, "👓"); break;
+      case "slotAutre": return action("slot", { dataset: { val: state.slot === "A" ? "B" : "A" } });
+      case "devis": return ouvrirDevis();
+      case "fermerDevis": return fermerDevis();
+      case "copierOD": state.rx.og = { ...state.rx.od }; toast("Correction OD copiée vers OG", "📋"); break;
+      case "pas": { const o = el.dataset.oeil, f = el.dataset.champ; const lim = f === "sph" ? [-20, 16] : [-8, 6];
+        state.rx[o][f] = Math.max(lim[0], Math.min(lim[1], Math.round((state.rx[o][f] + +val) * 4) / 4)); break; }
+      case "indice": state.indice = val; break;
+      case "avance": { const p = $("advLensPanel"); p.hidden = !p.hidden; el.setAttribute("aria-expanded", !p.hidden); $("advLensChevron").classList.toggle("rotate-180", !p.hidden); return; }
+      case "forme": m.forme = val; break;
+      case "oma":
+        if (m.trace) { m.trace = null; m.nomTrace = ""; if (m.forme === "trace") m.forme = "rectangle"; toast("Retour aux formes standard", "↩️"); break; }
+        $("omaFile").click(); return;
+      case "biseauOptimal": { const o = biseauOptimal(); if (o === null) return; m.biseau = o; toast(`Biseau à ${o} % : rien ne dépasse devant`, "🎯"); break; }
+      case "onglet": state.onglet = val; break;
+      case "camera": state.vue.camera = val; if (groupe3d) { const v = vues3d.values().next().value; if (v) v.vue(CAMERAS[val], true); } rendre3D(); return;
+      case "comparer": state.vue.mode = val; break;
+      case "copierResume": {
+        const t = $("resumeTexte").value, lab = $("copyBtnLabel");
+        const ok = () => { lab.textContent = "Résumé copié"; setTimeout(() => { lab.textContent = "Copier le résumé"; }, 2000); };
+        const repli = () => { $("resumeTexte").focus(); $("resumeTexte").select(); lab.textContent = "Texte sélectionné : Ctrl+C"; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, repli); else repli();
+        return;
+      }
+      default: return;
+    }
+    recalculer();
+  }
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-action]");
+    if (el && !el.disabled) action(el.dataset.action, el);
+    if (e.target.id === "quoteModal") fermerDevis();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("quoteModal").hidden) fermerDevis();
+    const tr = e.target.closest && e.target.closest("tr[data-action]");
+    if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); action("indice", tr); }
+    if (e.target.closest && e.target.closest("#shapeGrid") && ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      const btns = [...document.querySelectorAll("#shapeGrid [data-val]")], i = btns.indexOf(e.target.closest("[data-val]"));
+      const n = btns[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length];
+      action("forme", n); document.querySelector(`#shapeGrid [data-val="${n.dataset.val}"]`).focus();
+    }
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target, m = state.montures[state.slot];
+    if (t.classList.contains("rx-in")) {
+      const n = parseFloat(String(t.value).replace(",", ".").replace("−", "-"));
+      const lim = t.dataset.champ === "sph" ? [-20, 16] : [-8, 6];
+      if (Number.isFinite(n)) state.rx[t.dataset.oeil][t.dataset.champ] = Math.max(lim[0], Math.min(lim[1], Math.round(n * 4) / 4));
+      t.value = "";
+    } else if (t.id === "selectIndex") state.indice = t.value;
+    else if (t.id === "selectGeo") state.geometrie = t.value;
+    else if (t.id === "selectPrecal") state.avance.precal = t.value === "oui";
+    else if (t.id === "selectBlank") state.avance.palet = +t.value || null;
+    else if (t.id === "selectMount") m.montage = t.value;
+    else if (t.id === "selectRimMat") m.cercle = t.value;
+    else if (t.id === "chkShowRim") { state.vue.cercle = t.checked; return rendre3D(); }
+    else if (t.id === "select3dEye") { state.vue.oeil = t.value; return rendre3D(); }
+    else if (t.id === "selectExag") { state.vue.exag = +t.value; return rendre3D(); }
+    else if (t.closest("#pucesIndices")) {
+      const lst = state.vue.choix;
+      $("limiteIndices").hidden = true;
+      if (t.checked && lst.length >= 3) { t.checked = false; $("limiteIndices").hidden = false; return; }
+      if (!t.checked && lst.length <= 2) { t.checked = true; $("limiteIndices").textContent = "Gardez au moins 2 indices à comparer."; $("limiteIndices").hidden = false; return; }
+      state.vue.choix = t.checked ? [...lst, t.value] : lst.filter((x) => x !== t.value);
+      $("limiteIndices").textContent = "3 au maximum : décochez-en un d'abord.";
+      return rendre3D();
+    } else if (t.id === "omaFile") {
+      const f = t.files[0]; if (!f) return;
+      f.text().then((txt) => {
+        try {
+          const tr = E.lireOMA(txt);
+          Object.assign(m, { trace: tr, nomTrace: f.name, forme: "trace", A: +tr.A.toFixed(1), B: +tr.B.toFixed(1) });
+          if (tr.DBL) m.DBL = tr.DBL;
+          toast(`Tracé ${f.name} importé (${fmt(tr.A)} × ${fmt(tr.B)} mm)`, "📥");
+          recalculer();
+        } catch (err) { toast("Fichier non reconnu : il faut des lignes TRCFMT= et R=", "⚠️"); }
+        t.value = "";
+      });
+      return;
+    } else return;
+    recalculer();
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target, m = state.montures[state.slot], v = parseFloat(t.value);
+    if (t.classList.contains("axe-in")) { if (Number.isFinite(v)) state.rx[t.dataset.oeil].axe = Math.max(0, Math.min(180, Math.round(v))); }
+    else if (t.id === "bevelSlider" || t.id === "bevelSliderTab") m.biseau = parseInt(t.value, 10);
+    else if (t.id === "inputCalA") { if (v >= 30 && v <= 70) m.A = v; else return; }
+    else if (t.id === "inputCalB") { if (v >= 20 && v <= 60) m.B = v; else return; }
+    else if (t.id === "inputBridge") { if (v >= 8 && v <= 30) m.DBL = v; else return; }
+    else if (["pdOD", "pdOG", "hOD", "hOG"].includes(t.id)) { if (v > 0) state.centrage[t.id] = v; else return; }
+    else if (t.id === "advBase") state.avance.base = v > 0 ? v : null;
+    else if (t.id === "advCentre") state.avance.tcMin = v > 0 ? v : null;
+    else return;
+    recalculer();
+  });
+
+  // ------------------------------------------------------------ Démarrage
+  construireRx();
+  for (const mat of E.MATERIAUX) $("selectIndex").add(new Option(NOMS[mat.id], mat.id));
+  $("selectBlank").add(new Option("Auto (optimal)", ""));
+  for (const d of E.DIAMETRES_PALET) $("selectBlank").add(new Option(`Ø ${d} mm`, d));
+  $("pucesIndices").innerHTML = E.MATERIAUX.map((m) => `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs font-semibold text-navy-800 cursor-pointer has-[:checked]:border-optic-600 has-[:checked]:bg-optic-50">
+    <input type="checkbox" value="${m.id}" class="accent-optic-600"> ${m.id}</label>`).join("");
+  let attente;
+  window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => vues3d.forEach((v) => v.redimensionner()), 120); });
+  recalculer();
+})();
+</script>

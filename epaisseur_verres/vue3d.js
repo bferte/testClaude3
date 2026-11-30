@@ -116,15 +116,26 @@
       } else {
         pivot.children.forEach((o) => { o.position.z += 3; }); // pivot à peu près au milieu du verre
       }
-      cadre.largeur = opts.oeil ? A + 10 : 2 * A + DBL + 10;
-      cadre.hauteur = res.p.B + 16;
+      // opts.cadrage : même cadrage pour plusieurs vues (ex. comparer deux montures de tailles différentes)
+      cadre.largeur = opts.cadrage ? opts.cadrage.largeur : (opts.oeil ? A + 10 : 2 * A + DBL + 10);
+      cadre.hauteur = opts.cadrage ? opts.cadrage.hauteur : res.p.B + 16;
       cadrer();
     }
 
-    function vue(nom) {
+    /** Oriente toutes les vues du groupe : nom de vue ou [rx, ry] ; anim = transition douce. */
+    function vue(nom, anim) {
       const vues = { face: [0, 0], profil: [0, -Math.PI / 2], dessus: [Math.PI / 2, 0], troisQuarts: [0.35, -0.6], arriere: [0, Math.PI] };
-      [etat.rx, etat.ry] = vues[nom] || vues.troisQuarts;
-      toutes();
+      const [cx, cy] = Array.isArray(nom) ? nom : vues[nom] || vues.troisQuarts;
+      const reduit = racine.matchMedia && racine.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!anim || reduit || !racine.requestAnimationFrame) { etat.rx = cx; etat.ry = cy; toutes(); return; }
+      const x0 = etat.rx, y0 = etat.ry, t0 = performance.now();
+      const pas = (t) => {
+        const k = Math.min(1, (t - t0) / 320), e = 1 - Math.pow(1 - k, 3);
+        etat.rx = x0 + (cx - x0) * e; etat.ry = y0 + (cy - y0) * e;
+        toutes();
+        if (k < 1) racine.requestAnimationFrame(pas);
+      };
+      racine.requestAnimationFrame(pas);
     }
 
     const instance = { maj, vue, redimensionner: cadrer };
