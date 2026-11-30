@@ -29,19 +29,7 @@ input[type=number] { -moz-appearance: textfield; }
     linear-gradient(90deg, rgba(148, 163, 184, .14) 1px, transparent 1px) 0 0 / 44px 44px,
     linear-gradient(to bottom, #f8fafc, #f1f5f9 60%, #e2e8f0);
 }
-.cellule3d { position: relative; height: 320px; }
-@media (min-width: 640px) { .cellule3d { height: 420px; } }
-.ombre3d { position: absolute; left: 50%; bottom: 46px; width: 62%; height: 18px; transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(100, 116, 139, .32), rgba(100, 116, 139, 0)); pointer-events: none; }
-.etiquette3d { position: absolute; display: flex; align-items: center; transform: translate(-4px, -50%); pointer-events: none; z-index: 2; }
-.etiquette3d i { display: block; width: 30px; height: 2px; }
-.etiquette3d i::before { content: ""; display: block; width: 7px; height: 7px; border-radius: 50%; margin: -2.5px 0 0 -3px; background: inherit; }
-.etiquette3d b { font: 700 12px/1 Inter, system-ui, sans-serif; color: #fff; padding: 6px 9px; border-radius: 8px; box-shadow: 0 2px 6px rgba(15, 41, 74, .25); white-space: nowrap; }
-.etiquette3d[data-ton="marine"] i, .etiquette3d[data-ton="marine"] b { background: #0f294a; }
-.etiquette3d[data-ton="vert"] i, .etiquette3d[data-ton="vert"] b { background: #059669; }
-.etiquette3d.vers-gauche { flex-direction: row-reverse; transform: translate(calc(-100% + 4px), -50%); }
-.etiquette3d.vers-gauche i::before { margin: -2.5px 0 0 26px; }
-.vue3d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.vue3d-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .vue3d-canvas:active { cursor: grabbing; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 [hidden] { display: none !important; }
@@ -364,10 +352,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
             <span id="limiteIndices" hidden class="text-xs font-semibold text-amber-700">3 au maximum : décochez-en un d'abord.</span>
           </div>
 
-          <div id="scene3d" class="scene3d rounded-2xl border border-slate-200/90 select-none overflow-hidden">
-            <div id="cellules3d" class="grid grid-cols-1 sm:grid-cols-2"></div>
-            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-3 text-[11px] text-slate-500">
-              <span id="info3d" class="bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200/80"><span aria-hidden="true">🖱️</span> Glisser pour tourner en 3D synchronisée · molette ou pincement pour zoomer</span>
+          <div id="scene3d" class="scene3d relative w-full h-[400px] sm:h-[450px] rounded-2xl border border-slate-200/90 select-none overflow-hidden">
+            <canvas id="lens3dCanvas" class="vue3d-canvas" aria-label="Verres en 3D côte à côte, à faire tourner au doigt ou à la souris"></canvas>
+            <div id="tags3d" class="absolute top-3.5 left-3.5 right-3.5 pointer-events-none flex flex-wrap gap-2"></div>
+            <div class="absolute bottom-3 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none text-[11px] text-slate-500">
+              <span class="bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200/80"><span aria-hidden="true">🖱️</span> Glisser pour tourner en 3D synchronisée · molette pour zoomer</span>
               <span id="legende3d" class="bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200/80 flex items-center gap-3 flex-wrap"></span>
             </div>
           </div>
@@ -521,10 +510,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="calcul.js"></script>
-<script src="vue3d.js"></script>
+<script src="rendu-maquette.js"></script>
 <script>
 (function () {
   "use strict";
@@ -944,13 +932,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     $("techSummaryGrid").innerHTML = syntheseCarte(od, "Œil droit (OD)") + syntheseCarte(og, "Œil gauche (OG)");
   }
 
-  // ------------------------------------------------------------ 3D côte à côte
-  const groupe3d = window.Vue3D && window.THREE ? window.Vue3D.groupe() : null;
-  const vues3d = new Map();
-  const CAMERAS = { "34": [0.2, -0.95], profile: [0.05, -1.48], top: [1.32, -0.15], heatmap: [0, 0] };
-  // Vues de côté orientées vers le côté temporal de l'œil affiché (là où le bord est le plus épais).
-  const angles = (cam) => { const [rx, ry] = CAMERAS[cam]; return [rx, state.vue.oeil === "OD" ? -ry : ry]; };
-  if (groupe3d) { [groupe3d.etat.rx, groupe3d.etat.ry] = angles("34"); }
+  // ------------------------------------------------------------ 3D côte à côte (rendu de la maquette)
+  const rendu3d = window.RenduMaquette.creer($("lens3dCanvas"), {
+    surCamera: (cam) => { state.vue.camera = cam; rendre3D(); },
+  });
 
   function panneaux3D() {
     const v = state.vue, o = v.oeil === "OD" ? "od" : "og";
@@ -993,64 +978,28 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     $("select3dEye").value = state.vue.oeil;
     $("select3dEye").disabled = state.vue.mode === "pair";
     if (state.onglet !== "3d") return;
-    const scene = $("cellules3d");
-    if (!groupe3d) { scene.innerHTML = '<p class="p-6 text-sm text-slate-500">Vue 3D indisponible : la bibliothèque 3D n\'a pas pu être chargée (connexion internet requise).</p>'; return; }
     const pans = panneaux3D();
-    const parEpaisseur = state.vue.camera === "heatmap"; // vue de face : couleurs d'épaisseur
+    const parEpaisseur = state.vue.camera === "heatmap";
     $("legende3d").innerHTML = parEpaisseur
       ? `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-navy-800 inline-block"></span> Cercle monture</span>
-         <span class="flex items-center gap-1"><span class="w-10 h-2.5 rounded-full inline-block bg-gradient-to-r from-optic-50 via-blue-300 to-optic-600"></span> Fin → épais (même échelle)</span>`
+         <span class="flex items-center gap-1"><span class="w-10 h-2.5 rounded-full inline-block bg-gradient-to-r from-slate-50 via-sky-200 to-blue-700"></span> Fin → épais (même échelle)</span>`
       : `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-navy-800 inline-block"></span> Cercle monture</span>
-         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Tranche optique</span>
-         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Dépassement du cercle</span>`;
-    // Réutilise les mêmes canvas (contextes WebGL limités) : 3 emplacements au plus.
-    while (scene.children.length < 3) {
-      const d = document.createElement("div");
-      d.className = "cellule3d";
-      d.innerHTML = `<canvas class="vue3d-canvas" aria-label="Verre en 3D, à faire tourner"></canvas>
-        <div class="absolute top-3.5 left-3.5 right-3.5 pointer-events-none flex"><div class="tag3d px-3 py-1.5 rounded-xl text-xs"></div></div>
-        <div class="ombre3d"></div>
-        <div class="absolute bottom-3 left-0 right-0 flex justify-center pointer-events-none"><div class="pied3d px-3 py-1 rounded-full text-[11px] font-semibold"></div></div>
-        <p class="err3d hidden absolute inset-x-3 top-14 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2"></p>`;
-      scene.appendChild(d);
-    }
-    scene.className = `grid grid-cols-1 ${pans.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`;
+         <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Tranche optique</span>`;
     const ok = pans.filter((p) => p.r);
-    const echelle = ok.length ? { tMin: Math.min(...ok.map((p) => Math.min(p.r.centre, p.r.bordMin.e))), tMax: Math.max(...ok.map((p) => p.r.epMax)) } : null;
-    const cadrage = { largeur: Math.max(...pans.filter((p) => p.m).map((p) => p.m.A)) + 10, hauteur: Math.max(...pans.filter((p) => p.m).map((p) => p.m.B)) + 22 };
     const refEp = ok[0] ? ok[0].r.epMax : 0;
     const places = pans.length === 3 ? ["Gauche", "Centre", "Droite"] : ["Gauche", "Droite"];
     const enAvant = (p, i) => !p.clair && (state.vue.mode !== "choix" || i > 0);
-    [...scene.children].forEach((cell, i) => {
-      const p = pans[i];
-      cell.hidden = !p;
-      if (!p) return;
-      const tag = cell.querySelector(".tag3d"), err = cell.querySelector(".err3d"), pied = cell.querySelector(".pied3d");
+    $("tags3d").innerHTML = pans.map((p, i) => {
       const sombre = enAvant(p, i);
-      tag.className = "tag3d px-3 py-1.5 rounded-xl shadow-sm text-xs " + (sombre ? "bg-navy-800/95 text-white" : "bg-white/90 backdrop-blur border border-slate-200 text-navy-900");
-      const place = `<span class="hidden sm:inline font-medium ${sombre ? "text-optic-100" : "text-slate-400"}">${places[i]} : </span>`;
-      if (p.erreur) { tag.innerHTML = place + `<strong>${p.titre}</strong>`; err.textContent = p.erreur; err.classList.remove("hidden"); pied.hidden = true; return; }
-      err.classList.add("hidden");
-      const ecart = p.r === ok[0].r || !refEp ? "" : `, ${fmt(((p.r.epMax - refEp) / refEp) * 100, 0)} %`;
-      tag.innerHTML = place + `<strong class="ml-0.5">${p.titre} (${fmt(p.r.epMax)} mm${ecart})</strong>`;
-      pied.hidden = false;
-      pied.className = "pied3d px-3 py-1 rounded-full text-[11px] font-semibold bg-white/90 " + (sombre ? "border-2 border-optic-100 text-navy-800" : "border border-slate-200 text-slate-700");
-      pied.textContent = `${p.titre} · ${fmt(p.r.poids)} g`;
-    });
-    // Rendu après mise en page (les canvas doivent avoir une taille)
-    requestAnimationFrame(() => {
-      [...scene.children].forEach((cell, i) => {
-        const p = pans[i];
-        if (!p || !p.r) return;
-        const cv = cell.querySelector("canvas");
-        if (!vues3d.has(cv)) vues3d.set(cv, window.Vue3D.creer(cv, groupe3d));
-        vues3d.get(cv).maj({ od: p.r, og: p.r, p: { A: p.m.A, B: p.m.B, DBL: p.m.DBL }, cercl: p.r.cerclOpts }, {
-          rampe, cadre: CADRE, exag: state.vue.exag, voirCercle: state.vue.cercle, oeil: p.r.oeil, echelle, fixeZ: true, cadrage,
-          style: parEpaisseur ? "epaisseur" : "maquette",
-          etiquette: { texte: `${fmt(p.r.bordMax.e)} mm`, ton: enAvant(p, i) ? "vert" : "marine" },
-        });
-      });
-    });
+      const ecart = !p.r || p.r === ok[0].r || !refEp ? "" : `, ${fmt(((p.r.epMax - refEp) / refEp) * 100, 0)} %`;
+      return `<div class="${sombre ? "bg-navy-800/95 text-white" : "bg-white/90 border border-slate-200"} backdrop-blur px-3 py-1.5 rounded-xl shadow-sm text-xs">
+        <span class="${sombre ? "text-optic-100" : "text-slate-400"} font-medium">${places[i]} :</span>
+        <strong class="${sombre ? "" : "text-navy-900"} ml-1">${p.titre}${p.r ? ` (${fmt(p.r.bordMax.e)} mm${ecart})` : ""}</strong></div>`;
+    }).join("");
+    const echelle = ok.length ? { tMin: Math.min(...ok.map((p) => Math.min(p.r.centre, p.r.bordMin.e))), tMax: Math.max(...ok.map((p) => p.r.epMax)) } : null;
+    rendu3d.maj(pans.map((p, i) => p.erreur ? { erreur: p.erreur, monture: p.m || state.montures[state.slot] } : {
+      r: p.r, monture: p.m, cercle: p.r.cerclOpts, legende: p.titre, evidence: enAvant(p, i),
+    }), { exag: state.vue.exag, voirCercle: state.vue.cercle, echelle });
   }
 
   // ------------------------------------------------------------ Fiche conseil
@@ -1111,7 +1060,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         $("omaFile").click(); return;
       case "biseauOptimal": { const o = biseauOptimal(); if (o === null) return; m.biseau = o; toast(`Biseau à ${o} % : rien ne dépasse devant`, "🎯"); break; }
       case "onglet": state.onglet = val; break;
-      case "camera": state.vue.camera = val; if (groupe3d) { const v = vues3d.values().next().value; if (v) v.vue(angles(val), true); } rendre3D(); return;
+      case "camera": state.vue.camera = val; rendu3d.camera(val); rendre3D(); return;
       case "comparer": state.vue.mode = val; break;
       case "copierResume": {
         const t = $("resumeTexte").value, lab = $("copyBtnLabel");
@@ -1154,12 +1103,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     else if (t.id === "selectMount") m.montage = t.value;
     else if (t.id === "selectRimMat") m.cercle = t.value;
     else if (t.id === "chkShowRim") { state.vue.cercle = t.checked; return rendre3D(); }
-    else if (t.id === "select3dEye") {
-      state.vue.oeil = t.value;
-      const v = vues3d.values().next().value;
-      if (v && state.vue.camera !== "top" && state.vue.camera !== "heatmap") v.vue(angles(state.vue.camera), true);
-      return rendre3D();
-    }
+    else if (t.id === "select3dEye") { state.vue.oeil = t.value; return rendre3D(); }
     else if (t.id === "selectExag") { state.vue.exag = +t.value; return rendre3D(); }
     else if (t.closest("#pucesIndices")) {
       const lst = state.vue.choix;
@@ -1207,7 +1151,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   $("pucesIndices").innerHTML = E.MATERIAUX.map((m) => `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs font-semibold text-navy-800 cursor-pointer has-[:checked]:border-optic-600 has-[:checked]:bg-optic-50">
     <input type="checkbox" value="${m.id}" class="accent-optic-600"> ${m.id}</label>`).join("");
   let attente;
-  window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => vues3d.forEach((v) => v.redimensionner()), 120); });
+  window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => rendu3d.redessiner(), 120); });
   recalculer();
 })();
 </script>

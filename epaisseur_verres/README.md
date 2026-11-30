@@ -64,7 +64,8 @@ curseur de biseau, centrage), **3 indicateurs** (épaisseur max, gain de finesse
 (1.50 vs sélection, monture A vs B, paire OD/OG, 2 ou 3 indices au choix, vues synchronisées),
 **Comparatif des indices** (indice recommandé, Abbe en mode expert) et **Analyse monture & biseau**
 (biseau optimal, zooms du bord, découpes, synthèse atelier), et **fiche conseil** avec un vrai QR code
-contenant le résumé. Même moteur de calcul que la V1 (`calcul.js`, `vue3d.js`).
+contenant le résumé. Même moteur de calcul que la V1 (`calcul.js`) ; la vue 3D reprend le moteur de dessin
+de la maquette (`rendu-maquette.js`, canvas 2D, sans bibliothèque), alimenté par les épaisseurs réelles.
 
 Le CSS Tailwind est compilé et intégré à la page (pas de CDN à l'exécution) :
 
