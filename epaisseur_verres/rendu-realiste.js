@@ -200,7 +200,7 @@
     for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) {
       const i2 = (i + 1) % N, k2 = (k + 1) % S;
       const a = i * S + k, b = i * S + k2, c = i2 * S + k, d = i2 * S + k2;
-      idx.push(a, c, d, a, d, b);
+      idx.push(a, d, c, a, b, d); // faces orientées vers l'extérieur du tube (sinon le cercle paraît creux)
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -314,9 +314,10 @@
         const metal = p.monture.cercle === "metal";
         if (avecCercle) {
           const mCercle = metal
-            ? new THREE.MeshPhysicalMaterial({ color: 0xb9bec6, metalness: 1, roughness: 0.28, envMapIntensity: 1 })
-            : new THREE.MeshPhysicalMaterial({ color: 0x070d1c, metalness: 0, roughness: 0.38, specularIntensity: 0.35,
-                clearcoat: 0.5, clearcoatRoughness: 0.15, envMapIntensity: 0.35 });
+            ? new THREE.MeshPhysicalMaterial({ color: 0xb9bec6, metalness: 1, roughness: 0.28, envMapIntensity: 1, side: THREE.DoubleSide })
+            : new THREE.MeshPhysicalMaterial({ color: 0x0a1222, metalness: 0, roughness: 0.5, specularIntensity: 0.25,
+                clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.25, side: THREE.DoubleSide });
+          mCercle.transparent = false; mCercle.opacity = 1; // monture pleine
           groupe.add(new THREE.Mesh(geometrieCercle(THREE, r, p.cercle, exag, geo.zMoy, metal), mCercle));
         }
         scene.add(groupe); objets.push(groupe);
