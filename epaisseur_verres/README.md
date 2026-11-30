@@ -66,6 +66,9 @@ curseur de biseau, centrage), **3 indicateurs** (épaisseur max, gain de finesse
 (biseau optimal, zooms du bord, découpes, synthèse atelier), et **fiche conseil** avec un vrai QR code
 contenant le résumé. Même moteur de calcul que la V1 (`calcul.js`) ; la vue 3D reprend le moteur de dessin
 de la maquette (`rendu-maquette.js`, canvas 2D, sans bibliothèque), alimenté par les épaisseurs réelles.
+Un second rendu **réaliste** (`rendu-realiste.js`, three.js r147 chargé à la demande) montre le verre en
+matériau physique : réfraction selon l'indice, reflets de traitement antireflet, tranche polie, monture acétate
+ou métal, éclairage de studio et mire de lecture en fond pour voir la réfraction.
 
 Le CSS Tailwind est compilé et intégré à la page (pas de CDN à l'exécution) :
 

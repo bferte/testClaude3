@@ -29,6 +29,18 @@ input[type=number] { -moz-appearance: textfield; }
     linear-gradient(90deg, rgba(148, 163, 184, .14) 1px, transparent 1px) 0 0 / 44px 44px,
     linear-gradient(to bottom, #f8fafc, #f1f5f9 60%, #e2e8f0);
 }
+.etiquette3d { position: absolute; display: flex; align-items: center; transform: translate(-4px, -50%); pointer-events: none; }
+.etiquette3d i { display: block; width: 34px; height: 1.5px; }
+.etiquette3d i::before { content: ""; display: block; width: 7px; height: 7px; border-radius: 50%; margin: -3px 0 0 -3px; background: inherit; }
+.etiquette3d b { font: 700 12px/1 "Plus Jakarta Sans", Inter, sans-serif; color: #fff; padding: 6px 8px; border-radius: 8px; white-space: nowrap; }
+.etiquette3d[data-ton="marine"] i, .etiquette3d[data-ton="marine"] b { background: #0f294a; }
+.etiquette3d[data-ton="vert"] i, .etiquette3d[data-ton="vert"] b { background: #059669; }
+.etiquette3d.vers-gauche { flex-direction: row-reverse; transform: translate(calc(-100% + 4px), -50%); }
+.etiquette3d.vers-gauche i::before { margin: -3px 0 0 30px; }
+.legende3d { position: absolute; transform: translate(-50%, -50%); font: 600 12px Inter, sans-serif; white-space: nowrap;
+  padding: 5px 11px; border-radius: 999px; background: #fff; border: 1.2px solid #cbd5e1; color: #475569; }
+@media (max-width: 480px) { .legende3d { font-size: 10.5px; padding: 4px 8px; } .etiquette3d b { font-size: 11px; padding: 5px 6px; } .etiquette3d i { width: 22px; } .etiquette3d.vers-gauche i::before { margin-left: 18px; } }
+.legende3d.evidence { background: #eff6ff; border-color: #93c5fd; color: #0f294a; }
 .vue3d-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .vue3d-canvas:active { cursor: grabbing; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -319,6 +331,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         <div id="tabPanel3d" role="tabpanel" aria-labelledby="tabBtn3d" class="p-4 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
             <div class="flex items-center gap-1 flex-wrap">
+              <div class="inline-flex rounded-xl bg-white border border-slate-200 p-0.5 mr-1" role="group" aria-label="Type de rendu">
+                <button data-action="rendu" data-val="illustration" type="button" class="rendu-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">✏️ Illustration</button>
+                <button data-action="rendu" data-val="realiste" type="button" class="rendu-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">📷 Réaliste</button>
+              </div>
               <span class="text-[11px] font-bold uppercase text-slate-400 px-2 hidden sm:inline">Vue :</span>
               <button data-action="camera" data-val="34" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">3/4 perspective</button>
               <button data-action="camera" data-val="profile" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">Profil (tranche)</button>
@@ -354,6 +370,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 
           <div id="scene3d" class="scene3d relative w-full h-[400px] sm:h-[450px] rounded-2xl border border-slate-200/90 select-none overflow-hidden">
             <canvas id="lens3dCanvas" class="vue3d-canvas" aria-label="Verres en 3D côte à côte, à faire tourner au doigt ou à la souris"></canvas>
+            <canvas id="realCanvas" hidden class="vue3d-canvas" aria-label="Rendu réaliste des verres, à faire tourner au doigt ou à la souris"></canvas>
+            <div id="calqueReel" hidden class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+            <p id="chargeReel" hidden class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-slate-500 bg-slate-100/80">Chargement du rendu réaliste…</p>
             <div id="tags3d" class="absolute top-3.5 left-3.5 right-3.5 pointer-events-none flex flex-wrap gap-2"></div>
             <div class="absolute bottom-3 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none text-[11px] text-slate-500">
               <span class="bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200/80"><span aria-hidden="true">🖱️</span> Glisser pour tourner en 3D synchronisée · molette pour zoomer</span>
@@ -513,6 +532,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="calcul.js"></script>
 <script src="rendu-maquette.js"></script>
+<script src="rendu-realiste.js"></script>
 <script>
 (function () {
   "use strict";
@@ -541,7 +561,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       B: { forme: "pantos", montage: "cercle", A: 49, B: 41, DBL: 20, cercle: "acetate", biseau: 33, trace: null, nomTrace: "" },
     },
     centrage: { pdOD: 31.5, pdOG: 32, hOD: 21, hOG: 21 },
-    vue: { camera: "34", cercle: true, oeil: "OD", exag: 1, mode: "index", choix: ["1.50", "1.67", "1.74"] },
+    vue: { rendu: "illustration", camera: "34", cercle: true, oeil: "OD", exag: 1, mode: "index", choix: ["1.50", "1.67", "1.74"] },
   });
   let state = exemple();
   let calc = null;
@@ -933,6 +953,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   }
 
   // ------------------------------------------------------------ 3D côte à côte (rendu de la maquette)
+  let reel = null; // rendu réaliste, créé au premier usage (three.js chargé à la demande)
   const rendu3d = window.RenduMaquette.creer($("lens3dCanvas"), {
     surCamera: (cam) => { state.vue.camera = cam; rendre3D(); },
   });
@@ -997,9 +1018,42 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         <strong class="${sombre ? "" : "text-navy-900"} ml-1">${p.titre}${p.r ? ` (${fmt(p.r.bordMax.e)} mm${ecart})` : ""}</strong></div>`;
     }).join("");
     const echelle = ok.length ? { tMin: Math.min(...ok.map((p) => Math.min(p.r.centre, p.r.bordMin.e))), tMax: Math.max(...ok.map((p) => p.r.epMax)) } : null;
-    rendu3d.maj(pans.map((p, i) => p.erreur ? { erreur: p.erreur, monture: p.m || state.montures[state.slot] } : {
+    const donnees = pans.map((p, i) => p.erreur ? { erreur: p.erreur, monture: p.m || state.montures[state.slot] } : {
       r: p.r, monture: p.m, cercle: p.r.cerclOpts, legende: p.titre, evidence: enAvant(p, i),
-    }), { exag: state.vue.exag, voirCercle: state.vue.cercle, echelle });
+    });
+    const realiste = state.vue.rendu === "realiste";
+    document.querySelectorAll(".rendu-btn").forEach((b) => {
+      const on = b.dataset.val === state.vue.rendu;
+      b.className = "rendu-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition " + (on ? "bg-navy-800 text-white" : "text-slate-600 hover:bg-slate-50");
+      b.setAttribute("aria-pressed", on);
+    });
+    $("lens3dCanvas").hidden = realiste;
+    $("realCanvas").hidden = !realiste || !reel;
+    $("calqueReel").hidden = !realiste || !reel;
+    if (realiste) {
+      $("legende3d").innerHTML = `<span>Rendu physique : réfraction selon l'indice · reflets antireflet · tranche polie · mire en fond</span>`;
+      if (reel) reel.maj(donnees, { exag: state.vue.exag, voirCercle: state.vue.cercle });
+      return;
+    }
+    rendu3d.maj(donnees, { exag: state.vue.exag, voirCercle: state.vue.cercle, echelle });
+  }
+
+  function activerRealiste() {
+    if (reel) { rendre3D(); return; }
+    $("chargeReel").hidden = false;
+    rendre3D();
+    window.RenduRealiste.charger().then(() => {
+      reel = window.RenduRealiste.creer($("realCanvas"), { calque: $("calqueReel"), surCamera: (cam) => { state.vue.camera = cam; rendre3D(); } });
+      $("chargeReel").hidden = true;
+      $("realCanvas").hidden = false; $("calqueReel").hidden = false;
+      reel.camera(state.vue.camera);
+      rendre3D();
+    }).catch(() => {
+      $("chargeReel").hidden = true;
+      state.vue.rendu = "illustration";
+      toast("Rendu réaliste indisponible : connexion internet requise", "⚠️");
+      rendre3D();
+    });
   }
 
   // ------------------------------------------------------------ Fiche conseil
@@ -1060,7 +1114,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         $("omaFile").click(); return;
       case "biseauOptimal": { const o = biseauOptimal(); if (o === null) return; m.biseau = o; toast(`Biseau à ${o} % : rien ne dépasse devant`, "🎯"); break; }
       case "onglet": state.onglet = val; break;
-      case "camera": state.vue.camera = val; rendu3d.camera(val); rendre3D(); return;
+      case "camera": state.vue.camera = val; rendu3d.camera(val); if (reel) reel.camera(val); rendre3D(); return;
+      case "rendu": state.vue.rendu = val; if (val === "realiste") activerRealiste(); else rendre3D(); return;
       case "comparer": state.vue.mode = val; break;
       case "copierResume": {
         const t = $("resumeTexte").value, lab = $("copyBtnLabel");
@@ -1151,7 +1206,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   $("pucesIndices").innerHTML = E.MATERIAUX.map((m) => `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs font-semibold text-navy-800 cursor-pointer has-[:checked]:border-optic-600 has-[:checked]:bg-optic-50">
     <input type="checkbox" value="${m.id}" class="accent-optic-600"> ${m.id}</label>`).join("");
   let attente;
-  window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => rendu3d.redessiner(), 120); });
+  window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { rendu3d.redessiner(); if (reel) reel.redessiner(); }, 120); });
   recalculer();
 })();
 </script>
