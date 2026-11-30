@@ -70,6 +70,8 @@ Un second rendu **réaliste** (`rendu-realiste.js`, three.js r147 chargé à la 
 matériau physique : réfraction selon l'indice, reflets de traitement antireflet, tranche polie, monture acétate
 ou métal opaque, éclairage de studio, et fond au choix (mire, page de texte, damier, rayures, studio, paysage
 ou image importée) pour voir la réfraction.
+Un troisième rendu **Épaisseurs** (`vue3d.js`, le rendu 3D d'origine de la V2) colore les verres du bleu clair
+(fin) au bleu foncé (épais), avec la même échelle pour tous les verres comparés.
 
 Le CSS Tailwind est compilé et intégré à la page (pas de CDN à l'exécution) :
 

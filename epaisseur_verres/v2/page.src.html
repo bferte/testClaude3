@@ -334,6 +334,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
               <div class="inline-flex rounded-xl bg-white border border-slate-200 p-0.5 mr-1" role="group" aria-label="Type de rendu">
                 <button data-action="rendu" data-val="illustration" type="button" class="rendu-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">✏️ Illustration</button>
                 <button data-action="rendu" data-val="realiste" type="button" class="rendu-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">📷 Réaliste</button>
+                <button data-action="rendu" data-val="epaisseurs" type="button" class="rendu-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">🌡️ Épaisseurs</button>
               </div>
               <span class="text-[11px] font-bold uppercase text-slate-400 px-2 hidden sm:inline">Vue :</span>
               <button data-action="camera" data-val="34" type="button" class="cam-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">3/4 perspective</button>
@@ -377,10 +378,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
             <canvas id="lens3dCanvas" class="vue3d-canvas" aria-label="Verres en 3D côte à côte, à faire tourner au doigt ou à la souris"></canvas>
             <canvas id="realCanvas" hidden class="vue3d-canvas" aria-label="Rendu réaliste des verres, à faire tourner au doigt ou à la souris"></canvas>
             <div id="calqueReel" hidden class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+            <div id="grilleEp" hidden class="absolute inset-x-0 top-20 sm:top-12 bottom-24 sm:bottom-12 grid"></div>
             <p id="chargeReel" hidden class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-slate-500 bg-slate-100/80">Chargement du rendu réaliste…</p>
             <div id="tags3d" class="absolute top-3.5 left-3.5 right-3.5 pointer-events-none flex flex-wrap gap-2"></div>
             <div class="absolute bottom-3 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2 pointer-events-none text-[11px] text-slate-500">
-              <span class="bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200/80"><span aria-hidden="true">🖱️</span> Glisser pour tourner en 3D synchronisée · molette pour zoomer</span>
+              <span class="hidden sm:inline bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200/80"><span aria-hidden="true">🖱️</span> Glisser pour tourner en 3D synchronisée · molette pour zoomer</span>
               <span id="legende3d" class="bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-200/80 flex items-center gap-3 flex-wrap"></span>
             </div>
           </div>
@@ -538,6 +540,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 <script src="calcul.js"></script>
 <script src="rendu-maquette.js"></script>
 <script src="rendu-realiste.js"></script>
+<script src="vue3d.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1034,17 +1037,75 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       b.className = "rendu-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition " + (on ? "bg-navy-800 text-white" : "text-slate-600 hover:bg-slate-50");
       b.setAttribute("aria-pressed", on);
     });
-    $("lens3dCanvas").hidden = realiste;
+    const ep = state.vue.rendu === "epaisseurs";
+    $("lens3dCanvas").hidden = realiste || ep;
+    $("grilleEp").hidden = !ep || !groupeEp;
     $("realCanvas").hidden = !realiste || !reel;
     $("calqueReel").hidden = !realiste || !reel;
     $("fondReelBloc").hidden = !realiste;
     $("fondReel").value = state.vue.fond;
+    if (ep) {
+      $("legende3d").innerHTML = `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-navy-800 inline-block"></span> Cercle monture</span>
+        <span class="flex items-center gap-1"><span class="w-10 h-2.5 rounded-full inline-block bg-gradient-to-r from-optic-50 via-blue-300 to-optic-600"></span> Fin → épais (même échelle)</span>`;
+      if (groupeEp) rendreEpaisseurs(pans, enAvant, echelle);
+      return;
+    }
     if (realiste) {
       $("legende3d").innerHTML = `<span>Rendu physique : réfraction selon l'indice · reflets antireflet · tranche polie</span>`;
       if (reel) reel.maj(donnees, { exag: state.vue.exag, voirCercle: state.vue.cercle });
       return;
     }
     rendu3d.maj(donnees, { exag: state.vue.exag, voirCercle: state.vue.cercle, echelle });
+  }
+
+  // ------------------------------------------------------------ Rendu « Épaisseurs » (le rendu 3D d'origine de la V2)
+  let groupeEp = null;
+  const vuesEp = new Map();
+  const CAMERAS_EP = { "34": [0.28, -0.62], profile: [0.05, -1.48], top: [1.32, -0.15], heatmap: [0, 0] };
+  // Redessine à la bonne taille dès que la zone 3D est mise en page (sinon premier rendu écrasé).
+  if (window.ResizeObserver) new ResizeObserver(() => vuesEp.forEach((v) => v.redimensionner())).observe($("grilleEp"));
+  function rendreEpaisseurs(pans, enAvant, echelle) {
+    const grille = $("grilleEp");
+    while (grille.children.length < 3) {
+      const d = document.createElement("div");
+      d.className = "relative min-w-0";
+      d.innerHTML = `<canvas class="vue3d-canvas" aria-label="Verre en 3D coloré selon l'épaisseur"></canvas><div class="legende3d" style="left:50%;top:calc(100% - 14px)"></div>`;
+      grille.appendChild(d);
+    }
+    grille.style.gridTemplateColumns = `repeat(${pans.length}, minmax(0, 1fr))`;
+    const cadrage = { largeur: Math.max(...pans.filter((p) => p.m).map((p) => p.m.A)) + 14, hauteur: Math.max(...pans.filter((p) => p.m).map((p) => p.m.B)) + 26 };
+    requestAnimationFrame(() => [...grille.children].forEach((cell, i) => {
+      const p = pans[i];
+      cell.hidden = !p;
+      if (!p) return;
+      const leg = cell.querySelector(".legende3d");
+      if (!p.r) { leg.textContent = p.erreur || ""; return; }
+      leg.textContent = `${p.titre} · ${fmt(p.r.poids)} g`;
+      leg.className = "legende3d" + (enAvant(p, i) ? " evidence" : "");
+      const cv = cell.querySelector("canvas");
+      if (!vuesEp.has(cv)) vuesEp.set(cv, window.Vue3D.creer(cv, groupeEp));
+      vuesEp.get(cv).maj({ od: p.r, og: p.r, p: { A: p.m.A, B: p.m.B, DBL: p.m.DBL }, cercl: p.r.cerclOpts }, {
+        rampe, cadre: CADRE, exag: state.vue.exag, voirCercle: state.vue.cercle, oeil: p.r.oeil, echelle, fixeZ: true, cadrage,
+        etiquette: { texte: `${fmt(p.r.bordMax.e)} mm`, ton: enAvant(p, i) ? "vert" : "marine" },
+      });
+    }) || setTimeout(() => vuesEp.forEach((v) => v.redimensionner()), 60));
+  }
+
+  function activerEpaisseurs() {
+    if (groupeEp) { rendre3D(); return; }
+    $("chargeReel").hidden = false;
+    rendre3D();
+    window.RenduRealiste.charger().then(() => {
+      groupeEp = window.Vue3D.groupe();
+      [groupeEp.etat.rx, groupeEp.etat.ry] = CAMERAS_EP[state.vue.camera] || CAMERAS_EP["34"];
+      $("chargeReel").hidden = true;
+      rendre3D();
+    }).catch(() => {
+      $("chargeReel").hidden = true;
+      state.vue.rendu = "illustration";
+      toast("Rendu Épaisseurs indisponible : connexion internet requise", "⚠️");
+      rendre3D();
+    });
   }
 
   function activerRealiste() {
@@ -1124,8 +1185,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         $("omaFile").click(); return;
       case "biseauOptimal": { const o = biseauOptimal(); if (o === null) return; m.biseau = o; toast(`Biseau à ${o} % : rien ne dépasse devant`, "🎯"); break; }
       case "onglet": state.onglet = val; break;
-      case "camera": state.vue.camera = val; rendu3d.camera(val); if (reel) reel.camera(val); rendre3D(); return;
-      case "rendu": state.vue.rendu = val; if (val === "realiste") activerRealiste(); else rendre3D(); return;
+      case "camera": state.vue.camera = val; rendu3d.camera(val); if (reel) reel.camera(val);
+        if (groupeEp) { const v = vuesEp.values().next().value; if (v) v.vue(CAMERAS_EP[val], true); }
+        rendre3D(); return;
+      case "rendu": state.vue.rendu = val;
+        if (val === "realiste") activerRealiste(); else if (val === "epaisseurs") activerEpaisseurs(); else rendre3D(); return;
       case "comparer": state.vue.mode = val; break;
       case "copierResume": {
         const t = $("resumeTexte").value, lab = $("copyBtnLabel");
@@ -1234,7 +1298,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   $("pucesIndices").innerHTML = E.MATERIAUX.map((m) => `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs font-semibold text-navy-800 cursor-pointer has-[:checked]:border-optic-600 has-[:checked]:bg-optic-50">
     <input type="checkbox" value="${m.id}" class="accent-optic-600"> ${m.id}</label>`).join("");
   let attente;
-  window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { rendu3d.redessiner(); if (reel) reel.redessiner(); }, 120); });
+  window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { rendu3d.redessiner(); if (reel) reel.redessiner(); vuesEp.forEach((v) => v.redimensionner()); }, 120); });
   recalculer();
 })();
 </script>
