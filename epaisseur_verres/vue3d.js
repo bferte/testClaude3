@@ -32,6 +32,33 @@
     const etat = grp.etat;
     const cadre = { largeur: 150, hauteur: 60 };
     const toutes = () => grp.membres.forEach((m) => m.redimensionner());
+    // Étiquettes HTML accrochées à un point 3D (ex. « 8,4 mm » au bord le plus épais).
+    let reperes = [];
+    const calque = canvas.parentElement;
+    function viderEtiquettes() {
+      reperes.forEach((r) => r.el && r.el.remove());
+      reperes = [];
+    }
+    function placerEtiquettes() {
+      const w = canvas.clientWidth, h = canvas.clientHeight, v = new THREE.Vector3();
+      for (const r of reperes) {
+        if (!r.el) {
+          r.el = document.createElement("div");
+          r.el.className = "etiquette3d";
+          r.el.innerHTML = `<i></i><b></b>`;
+          r.el.querySelector("b").textContent = r.texte;
+          r.el.dataset.ton = r.ton || "marine";
+          calque.appendChild(r.el);
+        }
+        r.objet.getWorldPosition(v).project(camera);
+        const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
+        const gauche = x > w - 90; // près du bord droit : l'étiquette part vers la gauche
+        r.el.classList.toggle("vers-gauche", gauche);
+        r.el.style.left = `${x}px`;
+        r.el.style.top = `${y}px`;
+        r.el.hidden = v.z > 1;
+      }
+    }
     function cadrer() {
       if (!canvas.clientWidth || !canvas.clientHeight) return; // vue masquée
       const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -44,6 +71,7 @@
       camera.lookAt(0, 0, 0);
       pivot.rotation.set(etat.rx, etat.ry, 0);
       renderer.render(scene, camera);
+      placerEtiquettes();
     }
 
     // Interaction : glisser pour tourner, molette ou pincement pour zoomer.
@@ -96,17 +124,32 @@
      */
     function maj(res, opts) {
       vider();
+      viderEtiquettes();
       const exag = opts.exag || 1;
       const { A, DBL } = res.p;
       const verres = [res.od, res.og].filter((r) => !opts.oeil || r.oeil === opts.oeil);
       const tMin = opts.echelle ? opts.echelle.tMin : Math.min(...verres.map((r) => Math.min(r.centre, r.bordMin.e)));
       const tMax = opts.echelle ? opts.echelle.tMax : Math.max(...verres.map((r) => Math.max(r.centre, r.bordMax.e)));
       const couleur = (t) => new THREE.Color(opts.rampe((t - tMin) / Math.max(0.01, tMax - tMin)));
+      const maquette = opts.style === "maquette";
+      const cercl = res.cercl && opts.voirCercle ? res.cercl : null;
       for (const r of verres) {
         const xc = opts.oeil ? 0 : ((A + DBL) / 2) * (r.oeil === "OD" ? -1 : 1);
         const sens = r.oeil === "OD" ? 1 : -1; // u (nasal > 0) -> X monde
-        pivot.add(verre(THREE, r, xc, sens, exag, couleur));
-        if (res.cercl && opts.voirCercle) pivot.add(cercle(THREE, r, res.cercl, xc, sens, exag, opts.cadre));
+        if (maquette) verreMaquette(THREE, r, xc, sens, exag, cercl).forEach((o) => pivot.add(o));
+        else pivot.add(verre(THREE, r, xc, sens, exag, couleur));
+        if (cercl) cercle(THREE, r, cercl, xc, sens, exag, opts.cadre, maquette).forEach((o) => pivot.add(o));
+        if (opts.etiquette) {
+          // Repère au point le plus épais du bord, à mi-épaisseur, juste à l'extérieur du verre.
+          const i = r.bords.indexOf(Math.max(...r.bords));
+          const [u, v] = r._contour[i];
+          const [X, Y] = r._versOC([u, v]);
+          const f = r._geo.faces(X, Y), e = r.centre + f.arriere - f.avant;
+          const o = new THREE.Object3D();
+          o.position.set(xc + sens * u * 1.02, v * 1.02, -f.avant - (exag * e) / 2);
+          pivot.add(o);
+          reperes.push({ objet: o, ...opts.etiquette });
+        }
       }
       // Recentrage en profondeur sur le milieu des verres.
       if (!opts.fixeZ) {
@@ -198,12 +241,79 @@
     return mesh;
   }
 
+  /**
+   * Rendu « maquette » : faces bleu très clair translucides, tranche bleu ciel, parties de la
+   * tranche hors du cercle en ambre (débord devant / derrière).
+   */
+  function verreMaquette(THREE, r, xc, sens, exag, cercl) {
+    const N = 144, R = 18;
+    const contour = echantillon(r._contour, N);
+    const point = (u, v) => {
+      const [X, Y] = r._versOC([u, v]);
+      const f = r._geo.faces(X, Y);
+      const t = r.centre + f.arriere - f.avant;
+      return { x: xc + sens * u, y: v, zAv: -f.avant, zAr: -f.avant - exag * t, e: t };
+    };
+    // Faces avant et arrière
+    const pos = [], idx = [];
+    for (const avant of [true, false]) {
+      const base = pos.length / 3;
+      const p0 = point(0, 0); pos.push(p0.x, p0.y, avant ? p0.zAv : p0.zAr);
+      for (let j = 1; j <= R; j++) for (const [u, v] of contour) {
+        const p = point((u * j) / R, (v * j) / R); pos.push(p.x, p.y, avant ? p.zAv : p.zAr);
+      }
+      const id = (j, i) => base + 1 + (j - 1) * N + i;
+      for (let i = 0; i < N; i++) {
+        const i2 = (i + 1) % N;
+        tri(idx, avant, base, id(1, i), id(1, i2));
+        for (let j = 2; j <= R; j++) { tri(idx, avant, id(j - 1, i), id(j, i), id(j, i2)); tri(idx, avant, id(j - 1, i), id(j, i2), id(j - 1, i2)); }
+      }
+    }
+    const gF = new THREE.BufferGeometry();
+    gF.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    gF.setIndex(idx); gF.computeVertexNormals();
+    const faces = new THREE.Mesh(gF, new THREE.MeshPhongMaterial({
+      color: 0xbfe3fb, transparent: true, opacity: 0.62, shininess: 120, specular: 0x9ec5ff, side: THREE.DoubleSide, depthWrite: false,
+    }));
+    faces.renderOrder = 3;
+
+    // Tranche en trois bandes : devant le cercle, dans le cercle, derrière le cercle.
+    const pT = [], cT = [], iT = [];
+    const ciel = new THREE.Color(0x7dd3fc), ambre = new THREE.Color(0xf59e0b);
+    const bords = contour.map(([u, v]) => {
+      const p = point(u, v);
+      let z1 = p.zAv, z2 = p.zAr;
+      if (cercl) {
+        const b = E.positionBiseau(p.e, cercl), zB = p.zAv - exag * b, D = exag * cercl.profondeur;
+        z1 = Math.min(p.zAv, Math.max(p.zAr, zB + D / 2));
+        z2 = Math.max(p.zAr, Math.min(p.zAv, zB - D / 2));
+      }
+      return { p, z: [p.zAv, z1, z2, p.zAr] };
+    });
+    for (let bande = 0; bande < 3; bande++) {
+      const c = bande === 1 ? ciel : ambre;
+      for (let i = 0; i < N; i++) {
+        const a = bords[i], b = bords[(i + 1) % N], n0 = pT.length / 3;
+        pT.push(a.p.x, a.p.y, a.z[bande], a.p.x, a.p.y, a.z[bande + 1], b.p.x, b.p.y, b.z[bande], b.p.x, b.p.y, b.z[bande + 1]);
+        for (let k = 0; k < 4; k++) cT.push(c.r, c.g, c.b);
+        iT.push(n0, n0 + 1, n0 + 3, n0, n0 + 3, n0 + 2);
+      }
+    }
+    const gT = new THREE.BufferGeometry();
+    gT.setAttribute("position", new THREE.Float32BufferAttribute(pT, 3));
+    gT.setAttribute("color", new THREE.Float32BufferAttribute(cT, 3));
+    gT.setIndex(iT); gT.computeVertexNormals();
+    const tranche = new THREE.Mesh(gT, new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
+    tranche.renderOrder = 2;
+    return [tranche, faces];
+  }
+
   function tri(idx, direct, a, b, c) {
     if (direct) idx.push(a, b, c); else idx.push(a, c, b);
   }
 
   // Cercle de la monture : tube à section rectangulaire centré sur le biseau du verre.
-  function cercle(THREE, r, cercl, xc, sens, exag, couleurCadre) {
+  function cercle(THREE, r, cercl, xc, sens, exag, couleurCadre, nervures) {
     const N = 144, larg = 2.2, recouvrement = 0.6;
     const contour = echantillon(r._contour, N);
     const D = cercl.profondeur;
@@ -233,10 +343,24 @@
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const m = new THREE.MeshPhongMaterial({ color: new THREE.Color(couleurCadre), shininess: 40, side: THREE.DoubleSide });
+    // polygonOffset : le cercle recule d'un cheveu pour que les nervures restent visibles dessus
+    const m = new THREE.MeshPhongMaterial({ color: new THREE.Color(couleurCadre), shininess: 40, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     const mesh = new THREE.Mesh(g, m);
     mesh.renderOrder = 1;
-    return mesh;
+    if (!nervures) return [mesh];
+    // Nervures claires sur l'extérieur du cercle (lecture de la profondeur, comme sur la maquette).
+    const lp = [];
+    const pt = (k) => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
+    for (let i = 0; i < N; i += 3) {
+      const o1 = pt(i * 4 + 1), o2 = pt(i * 4 + 2); // arête extérieure avant -> arrière
+      lp.push(...o1, ...o2);
+    }
+    const gl = new THREE.BufferGeometry();
+    gl.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3));
+    const lignes = new THREE.LineSegments(gl, new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.75 }));
+    lignes.renderOrder = 1;
+    return [mesh, lignes];
   }
 
   racine.Vue3D = { creer, groupe };
