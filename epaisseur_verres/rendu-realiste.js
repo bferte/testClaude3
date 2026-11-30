@@ -29,26 +29,77 @@
     return chargement;
   }
 
-  /** Texture de fond : mire de lecture sur papier, pour montrer la réfraction à travers le verre. */
-  function textureMire(THREE) {
-    const c = document.createElement("canvas");
-    c.width = 1024; c.height = 1024;
+  /** Fonds disponibles (générés, sans image externe), plus l'image importée par l'utilisateur. */
+  const FONDS = {
+    mire: "Mire de lecture", texte: "Page de texte", damier: "Damier", rayures: "Rayures",
+    studio: "Studio uni", paysage: "Paysage", image: "Votre image…",
+  };
+
+  /** Dessine un fond dans un canvas carré 1024 px et en fait une texture. */
+  function textureFond(THREE, type, image) {
+    const T = 1024, c = document.createElement("canvas");
+    c.width = c.height = T;
     const g = c.getContext("2d");
-    g.fillStyle = "#eef2f6"; g.fillRect(0, 0, 1024, 1024);
-    g.strokeStyle = "rgba(100,116,139,.16)"; g.lineWidth = 1;
-    for (let k = 0; k <= 1024; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 1024); g.stroke(); g.beginPath(); g.moveTo(0, k); g.lineTo(1024, k); g.stroke(); }
-    // lignes de texte et quelques lettres de mire, discrètes (la réfraction les déforme à travers le verre)
-    g.fillStyle = "rgba(30,41,59,.22)"; g.textAlign = "center"; g.textBaseline = "middle";
-    const lettres = ["E  F  P", "T  O  Z  L", "P  E  D  C  F", "E  D  F  C  Z  P", "F  E  L  O  P  Z  D", "D  E  F  P  O  T  E  C"];
-    let y = 120;
-    lettres.forEach((l, i) => {
-      const t = 58 - i * 7;
-      g.font = `700 ${t}px "Helvetica Neue", Arial, sans-serif`;
-      g.fillText(l, 512, y);
-      y += t + 46;
-    });
-    g.fillStyle = "rgba(30,41,59,.14)";
-    for (let k = 0; k < 9; k++) { g.fillRect(150, y + k * 22, 724 - (k % 3) * 90, 7); }
+    const quadrillage = (couleur) => {
+      g.strokeStyle = couleur; g.lineWidth = 1;
+      for (let k = 0; k <= T; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, T); g.stroke(); g.beginPath(); g.moveTo(0, k); g.lineTo(T, k); g.stroke(); }
+    };
+    if (type === "image" && image) {
+      // image « couvrante » centrée
+      const k = Math.max(T / image.width, T / image.height), w = image.width * k, h = image.height * k;
+      g.drawImage(image, (T - w) / 2, (T - h) / 2, w, h);
+    } else if (type === "texte") {
+      g.fillStyle = "#fbfaf7"; g.fillRect(0, 0, T, T);
+      g.fillStyle = "rgba(30,41,59,.75)"; g.textBaseline = "top";
+      const phrase = "Le verre aminci réduit l'épaisseur au bord et le poids sur le nez. Plus l'indice est élevé, plus la courbure nécessaire est faible pour une même correction. ";
+      g.font = '600 30px Georgia, "Times New Roman", serif';
+      g.fillText("Calibre & Épaisseur", 90, 70);
+      g.font = '20px Georgia, "Times New Roman", serif';
+      let y = 130, texte = phrase.repeat(12).split(" "), ligne = "";
+      for (const mot of texte) {
+        const essai = ligne ? ligne + " " + mot : mot;
+        if (g.measureText(essai).width > T - 180) { g.fillText(ligne, 90, y); y += 30; ligne = mot; if (y > T - 80) break; }
+        else ligne = essai;
+      }
+    } else if (type === "damier") {
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
+        g.fillStyle = (i + j) % 2 ? "#1e293b" : "#f1f5f9"; g.fillRect(i * 64, j * 64, 64, 64);
+      }
+    } else if (type === "rayures") {
+      g.fillStyle = "#f1f5f9"; g.fillRect(0, 0, T, T);
+      g.fillStyle = "#1e3a5f";
+      for (let k = 0; k < T; k += 40) g.fillRect(k, 0, 14, T);
+    } else if (type === "studio") {
+      const grad = g.createRadialGradient(T / 2, T * 0.42, 40, T / 2, T / 2, T * 0.75);
+      grad.addColorStop(0, "#ffffff"); grad.addColorStop(1, "#cfd8e3");
+      g.fillStyle = grad; g.fillRect(0, 0, T, T);
+    } else if (type === "paysage") {
+      const ciel = g.createLinearGradient(0, 0, 0, T * 0.62);
+      ciel.addColorStop(0, "#5aa9e6"); ciel.addColorStop(1, "#d8ecfa");
+      g.fillStyle = ciel; g.fillRect(0, 0, T, T);
+      g.fillStyle = "#fff6d6"; g.beginPath(); g.arc(T * 0.74, T * 0.2, 46, 0, 7); g.fill();
+      const montagnes = [[0.62, "#8aa4bf", 0.35], [0.68, "#5f7f9d", 0.5], [0.74, "#3d6b4f", 0.8]];
+      for (const [base, coul, amp] of montagnes) {
+        g.fillStyle = coul; g.beginPath(); g.moveTo(0, T);
+        for (let x = 0; x <= T; x += 16) g.lineTo(x, T * base - amp * 90 * (Math.sin(x / 97 + base * 9) * 0.6 + Math.sin(x / 41 + base * 4) * 0.4 + 1));
+        g.lineTo(T, T); g.closePath(); g.fill();
+      }
+      g.fillStyle = "#4f7d3a"; g.fillRect(0, T * 0.8, T, T * 0.2);
+    } else { // mire de lecture
+      g.fillStyle = "#eef2f6"; g.fillRect(0, 0, T, T);
+      quadrillage("rgba(100,116,139,.16)");
+      g.fillStyle = "rgba(30,41,59,.22)"; g.textAlign = "center"; g.textBaseline = "middle";
+      const lettres = ["E  F  P", "T  O  Z  L", "P  E  D  C  F", "E  D  F  C  Z  P", "F  E  L  O  P  Z  D", "D  E  F  P  O  T  E  C"];
+      let y = 120;
+      lettres.forEach((l, i) => {
+        const t = 58 - i * 7;
+        g.font = `700 ${t}px "Helvetica Neue", Arial, sans-serif`;
+        g.fillText(l, 512, y);
+        y += t + 46;
+      });
+      g.fillStyle = "rgba(30,41,59,.14)";
+      for (let k = 0; k < 9; k++) g.fillRect(150, y + k * 22, 724 - (k % 3) * 90, 7);
+    }
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     tex.anisotropy = 4;
@@ -71,9 +122,18 @@
   }
 
   /** Géométries du verre : faces (avant + arrière) et tranche, repère x > 0 temporal, z > 0 vers l'observateur. */
-  function geometriesVerre(THREE, r, exag) {
+  function geometriesVerre(THREE, r, exag, retrait = 0) {
     const N = 160, R = 26;
-    const contour = echantillon(r._contour, N);
+    // Avec un cercle, le verre s'arrête au bord intérieur du cercle (la partie logée dans la rainure
+    // est cachée par la monture) : le cercle reste opaque, on ne le voit pas à travers le verre.
+    const brut = echantillon(r._contour, N);
+    const contour = brut.map(([u, v], i) => {
+      if (!retrait) return [u, v];
+      const [up, vp] = brut[(i + N - 1) % N], [un, vn] = brut[(i + 1) % N];
+      let nx = vn - vp, ny = -(un - up);
+      const l = Math.hypot(nx, ny) || 1;
+      return [u - (nx / l) * retrait, v - (ny / l) * retrait];
+    });
     const point = (u, v) => {
       const [X, Y] = r._versOC([u, v]);
       const f = r._geo.faces(X, Y);
@@ -164,7 +224,7 @@
     const contre = new THREE.DirectionalLight(0xdbeafe, 0.6); contre.position.set(120, -40, -120); scene.add(contre);
 
     // Fond : mire de lecture, fixe (on tient les verres devant)
-    const fond = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: textureMire(THREE), toneMapped: false }));
+    const fond = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: textureFond(THREE, "mire"), toneMapped: false }));
     fond.position.z = -70;
     scene.add(fond);
     const texOmbre = textureOmbre(THREE);
@@ -237,7 +297,8 @@
         const groupe = new THREE.Group();
         groupe.position.set(x0, 6, 0);
         groupe.userData.verre = true;
-        const geo = geometriesVerre(THREE, r, exag);
+        const avecCercle = !!(opts.voirCercle && p.cercle);
+        const geo = geometriesVerre(THREE, r, exag, avecCercle ? 0.7 : 0);
         const verre = new THREE.MeshPhysicalMaterial({
           color: 0xffffff, metalness: 0, roughness: 0, transmission: 1, ior: mat.n,
           thickness: Math.max(1, r.epMax), attenuationColor: new THREE.Color(0xe6f7ef), attenuationDistance: 80,
@@ -251,7 +312,7 @@
         });
         groupe.add(new THREE.Mesh(geo.faces, verre), new THREE.Mesh(geo.tranche, tranche));
         const metal = p.monture.cercle === "metal";
-        if (opts.voirCercle && p.cercle) {
+        if (avecCercle) {
           const mCercle = metal
             ? new THREE.MeshPhysicalMaterial({ color: 0xb9bec6, metalness: 1, roughness: 0.28, envMapIntensity: 1 })
             : new THREE.MeshPhysicalMaterial({ color: 0x070d1c, metalness: 0, roughness: 0.38, specularIntensity: 0.35,
@@ -333,8 +394,17 @@
       requestAnimationFrame(pasAnim);
     }
 
-    return { maj, camera, redessiner: dessiner };
+    /** Change le fond : type de FONDS ; pour « image », un HTMLImageElement chargé. */
+    function changerFond(type, image) {
+      const ancien = fond.material.map;
+      fond.material.map = textureFond(THREE, type, image);
+      fond.material.needsUpdate = true;
+      if (ancien) ancien.dispose();
+      dessiner();
+    }
+
+    return { maj, camera, redessiner: dessiner, fond: changerFond };
   }
 
-  racine.RenduRealiste = { charger, creer };
+  racine.RenduRealiste = { charger, creer, FONDS };
 })(typeof self !== "undefined" ? self : this);

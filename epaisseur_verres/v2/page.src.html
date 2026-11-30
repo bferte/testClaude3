@@ -349,6 +349,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
               <select id="select3dEye" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800">
                 <option value="OD">Œil droit (OD)</option><option value="OG">Œil gauche (OG)</option>
               </select>
+              <label id="fondReelBloc" hidden class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                <span>Fond</span>
+                <select id="fondReel" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800"></select>
+              </label>
+              <input id="fondFichier" type="file" accept="image/*" hidden>
               <label class="sr-only" for="selectExag">Épaisseurs</label>
               <select id="selectExag" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-navy-800">
                 <option value="1">Épaisseurs réelles</option><option value="2">Épaisseurs ×2</option>
@@ -561,7 +566,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       B: { forme: "pantos", montage: "cercle", A: 49, B: 41, DBL: 20, cercle: "acetate", biseau: 33, trace: null, nomTrace: "" },
     },
     centrage: { pdOD: 31.5, pdOG: 32, hOD: 21, hOG: 21 },
-    vue: { rendu: "illustration", camera: "34", cercle: true, oeil: "OD", exag: 1, mode: "index", choix: ["1.50", "1.67", "1.74"] },
+    vue: { rendu: "illustration", fond: "mire", camera: "34", cercle: true, oeil: "OD", exag: 1, mode: "index", choix: ["1.50", "1.67", "1.74"] },
   });
   let state = exemple();
   let calc = null;
@@ -954,6 +959,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 
   // ------------------------------------------------------------ 3D côte à côte (rendu de la maquette)
   let reel = null; // rendu réaliste, créé au premier usage (three.js chargé à la demande)
+  let imageFond = null; // image importée pour le fond du rendu réaliste
+  for (const [k, nom] of Object.entries(window.RenduRealiste.FONDS)) $("fondReel").add(new Option(nom, k));
   const rendu3d = window.RenduMaquette.creer($("lens3dCanvas"), {
     surCamera: (cam) => { state.vue.camera = cam; rendre3D(); },
   });
@@ -1030,8 +1037,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     $("lens3dCanvas").hidden = realiste;
     $("realCanvas").hidden = !realiste || !reel;
     $("calqueReel").hidden = !realiste || !reel;
+    $("fondReelBloc").hidden = !realiste;
+    $("fondReel").value = state.vue.fond;
     if (realiste) {
-      $("legende3d").innerHTML = `<span>Rendu physique : réfraction selon l'indice · reflets antireflet · tranche polie · mire en fond</span>`;
+      $("legende3d").innerHTML = `<span>Rendu physique : réfraction selon l'indice · reflets antireflet · tranche polie</span>`;
       if (reel) reel.maj(donnees, { exag: state.vue.exag, voirCercle: state.vue.cercle });
       return;
     }
@@ -1047,6 +1056,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
       $("chargeReel").hidden = true;
       $("realCanvas").hidden = false; $("calqueReel").hidden = false;
       reel.camera(state.vue.camera);
+      if (state.vue.fond !== "mire") reel.fond(state.vue.fond, imageFond);
       rendre3D();
     }).catch(() => {
       $("chargeReel").hidden = true;
@@ -1160,6 +1170,24 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
     else if (t.id === "chkShowRim") { state.vue.cercle = t.checked; return rendre3D(); }
     else if (t.id === "select3dEye") { state.vue.oeil = t.value; return rendre3D(); }
     else if (t.id === "selectExag") { state.vue.exag = +t.value; return rendre3D(); }
+    else if (t.id === "fondReel") {
+      if (t.value === "image") { t.value = state.vue.fond; $("fondFichier").click(); return; }
+      state.vue.fond = t.value;
+      if (reel) reel.fond(t.value);
+      return;
+    } else if (t.id === "fondFichier") {
+      const f = t.files[0]; if (!f) return;
+      const img = new Image();
+      img.onload = () => {
+        imageFond = img; state.vue.fond = "image"; $("fondReel").value = "image";
+        if (reel) reel.fond("image", img);
+        toast(`Fond : ${f.name}`, "🖼️");
+      };
+      img.onerror = () => toast("Image illisible : choisissez un fichier JPG ou PNG", "⚠️");
+      img.src = URL.createObjectURL(f);
+      t.value = "";
+      return;
+    }
     else if (t.closest("#pucesIndices")) {
       const lst = state.vue.choix;
       $("limiteIndices").hidden = true;
