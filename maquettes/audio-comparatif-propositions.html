@@ -93,6 +93,19 @@ select.dev{width:100%;border:1px solid var(--line-2);border-radius:7px;padding:8
 .chip[aria-pressed=true] .ck{background:var(--navy);border-color:var(--navy)}
 .chip[aria-pressed=true] .ck::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 .hint{font-size:11.5px;color:var(--ink-3);margin-top:4px}
+.fiche{margin-top:8px;border:1px solid var(--line);border-radius:7px;background:#fafbfc;font-size:12px}
+.fiche summary{cursor:pointer;padding:6px 9px;color:var(--navy);font-weight:600}
+.fiche[open] summary{border-bottom:1px solid var(--line)}
+.fiche .fdesc{margin:8px 9px 2px;font-weight:600}
+.fiche .fess{margin:0 9px 6px;color:var(--ink-3);font-size:11.5px}
+.fiche dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;padding:4px 9px 6px}
+.fiche dt{color:var(--ink-3)} .fiche dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.fiche a{display:inline-block;margin:2px 9px 8px;color:var(--blue);text-decoration:none;font-weight:600}
+.pvrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pvrow input{width:110px;border:1px solid var(--line-2);border-radius:7px;padding:7px 9px;font-weight:700;font-variant-numeric:tabular-nums}
+.pvrow .hint{margin:0;flex-basis:100%}
+.warn{color:var(--red);font-size:12px;font-weight:600;margin-top:4px}
+.warn:empty{display:none}
 .pcard-f{margin-top:auto;border-top:1px solid var(--line);background:#fafbfc;border-radius:0 0 var(--radius) var(--radius);padding:10px 14px;display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:6px;font-size:11.5px;color:var(--ink-3)}
 .pcard-f b{display:block;font-size:14px;color:var(--ink)}
 .pcard-f .rac b{font-size:18px;color:var(--c,var(--navy))}
@@ -398,42 +411,85 @@ const SS_PAR_OREILLE = 240;        // 60 % x 400 €
 const PLAFOND_AMO_AMC = 1700;      // contrat responsable, par oreille, classe II
 const PRIX_MAX_CLASSE1 = 950;      // 100 % Santé
 
+/* Structure calquée sur la fiche « aide auditive » du catalogue AS3.2 (champs réels),
+   valeurs et noms fictifs. Une référence = une alimentation : la version rechargeable
+   est une autre référence de la même famille. prix = prix de vente magasin
+   (le « prix conseillé » catalogue est à 0,00 €). */
+const TYPES = {BTE:"BTE - Derrière l'oreille", RIC:'RIC - Écouteur dans le conduit', ITE:'ITE - Intra-conque', CIC:'CIC - Intra profond'};
+const ESS_SP = ['Directivité binaurale','Directivité adaptative ou automatique','Réducteurs de bruit (faible, vent, microphonique, complexe, impulsionnel)','Compression fréquentielle','Anti-Larsen','Réglage à distance','Connectivités 2,4 GHz : MFi, ASHA, LE Audio, Auracast'];
+const BASE = {larsen:true, boucle:true, sonie:true, env:true, serie:true, dispoDepot:false, depotJours:90, oreille:'Les deux côtés', tva:5.5};
 const CATALOG = [
-  {id:'A1', marque:'Marque A', modele:'Auria Essentiel 1', classe:'I',  type:'Contour', sous:'écouteur déporté', gamme:'Essentiel', prix:950,  canaux:12, bt:false, rech:'option', bruit:'Standard', acouph:false},
-  {id:'A2', marque:'Marque A', modele:'Auria Confort 3',   classe:'II', type:'Contour', sous:'écouteur déporté', gamme:'Confort',   prix:1490, canaux:20, bt:true,  rech:'option', bruit:'Avancé',   acouph:true},
-  {id:'A3', marque:'Marque A', modele:'Auria Premium 5',   classe:'II', type:'Contour', sous:'écouteur déporté', gamme:'Premium',   prix:1990, canaux:32, bt:true,  rech:'inclus', bruit:'IA directionnel', acouph:true},
-  {id:'A4', marque:'Marque A', modele:'Auria Discret ITC', classe:'II', type:'Intra',   sous:'intra-conduit',   gamme:'Confort',   prix:1650, canaux:20, bt:true,  rech:'option', bruit:'Avancé',   acouph:false},
-  {id:'B1', marque:'Marque B', modele:'Sonea 100',         classe:'I',  type:'Contour', sous:'classique',        gamme:'Essentiel', prix:890,  canaux:12, bt:false, rech:'non',    bruit:'Standard', acouph:false},
-  {id:'B2', marque:'Marque B', modele:'Sonea 300 R',       classe:'II', type:'Contour', sous:'écouteur déporté', gamme:'Confort',   prix:1390, canaux:16, bt:true,  rech:'option', bruit:'Avancé',   acouph:true},
-  {id:'B3', marque:'Marque B', modele:'Sonea Invisible',   classe:'II', type:'Intra',   sous:'intra profond (CIC)', gamme:'Premium', prix:2150, canaux:24, bt:false, rech:'non', bruit:'Avancé',   acouph:false},
-  {id:'C1', marque:'Marque C', modele:'Vexa Intra 1',      classe:'I',  type:'Intra',   sous:'intra-conque',     gamme:'Essentiel', prix:950,  canaux:12, bt:false, rech:'non',    bruit:'Standard', acouph:false},
-  {id:'C2', marque:'Marque C', modele:'Vexa Pro 7',        classe:'II', type:'Contour', sous:'écouteur déporté', gamme:'Premium',   prix:2290, canaux:48, bt:true,  rech:'inclus', bruit:'IA directionnel', acouph:true},
-];
+  {...BASE, id:'A1',  code:'23795204', ean:'5700000400072', fab:'Fabricant A', marque:'Marque A', famille:'Core 4 SP', ref:'AC4-675-DW', typeCode:'BTE', classe:'I',
+   desc:"Contour d'oreille surpuissant (SP), pile 675, technologie Boost SP", ess:ESS_SP,
+   canaux:12, configs:4, sortie:141, gain:83, conso:'1,3 / 3,3 mA', rech:false, pile:'675', bt:true, connect:'MFi, ASHA, LE Audio, Auracast', telecom:false, acouph:true, reverb:false, vent:true, hf6k:false,
+   garantieMois:48, teinte:'Dark Brown (marron)', achat:279, conseille:0, prix:950},
+  {...BASE, id:'A2',  code:'23795310', ean:'5700000400311', fab:'Fabricant A', marque:'Marque A', famille:'Auria 3', ref:'AA3-312-SV', typeCode:'RIC', classe:'II',
+   desc:'Contour à écouteur déporté, pile 312, niveau intermédiaire', ess:['Directivité adaptative','Réducteurs de bruit (vent, impulsionnel)','Anti-Larsen','Réglage à distance','Bluetooth MFi, ASHA'],
+   canaux:20, configs:4, sortie:118, gain:60, conso:'1,1 / 2,9 mA', rech:false, pile:'312', bt:true, connect:'MFi, ASHA', telecom:true, acouph:true, reverb:true, vent:true, hf6k:true,
+   garantieMois:48, teinte:'Silver (argent)', achat:520, conseille:0, prix:1490},
+  {...BASE, id:'A2R', code:'23795311', ean:'5700000400328', fab:'Fabricant A', marque:'Marque A', famille:'Auria 3', ref:'AA3-R-SV', typeCode:'RIC', classe:'II',
+   desc:'Contour à écouteur déporté rechargeable Li-ion, niveau intermédiaire', ess:['Directivité adaptative','Réducteurs de bruit (vent, impulsionnel)','Anti-Larsen','Réglage à distance','Bluetooth MFi, ASHA'],
+   canaux:20, configs:4, sortie:118, gain:60, conso:'—', rech:true, pile:null, bt:true, connect:'MFi, ASHA', telecom:true, acouph:true, reverb:true, vent:true, hf6k:true,
+   garantieMois:48, teinte:'Silver (argent)', achat:590, conseille:0, prix:1640},
+  {...BASE, id:'A3',  code:'23795512', ean:'5700000400519', fab:'Fabricant A', marque:'Marque A', famille:'Auria 5', ref:'AA5-R-BK', typeCode:'RIC', classe:'II',
+   desc:'Contour à écouteur déporté rechargeable, haut de gamme', ess:['Directivité binaurale','Réducteurs de bruit (tous types)','Anti-Larsen','Réglage à distance','Connectivités MFi, ASHA, LE Audio, Auracast'],
+   canaux:32, configs:6, sortie:120, gain:62, conso:'—', rech:true, pile:null, bt:true, connect:'MFi, ASHA, LE Audio, Auracast', telecom:true, acouph:true, reverb:true, vent:true, hf6k:true,
+   garantieMois:48, teinte:'Black (noir)', achat:760, conseille:0, prix:1990},
+  {...BASE, id:'B1',  code:'41100013', ean:'4000000100013', fab:'Fabricant B', marque:'Marque B', famille:'Sonea 100', ref:'SN100-13-BG', typeCode:'BTE', classe:'I',
+   desc:"Contour d'oreille classique, pile 13", ess:['Directivité automatique','Réducteur de bruit du vent','Anti-Larsen'],
+   canaux:12, configs:4, sortie:130, gain:70, conso:'1,2 / 3,0 mA', rech:false, pile:'13', bt:false, connect:'', telecom:true, acouph:false, reverb:false, vent:true, hf6k:false,
+   garantieMois:48, teinte:'Beige', achat:210, conseille:0, prix:890},
+  {...BASE, id:'B2',  code:'41100312', ean:'4000000100310', fab:'Fabricant B', marque:'Marque B', famille:'Sonea 300', ref:'SN300-312-GR', typeCode:'RIC', classe:'II',
+   desc:'Contour à écouteur déporté, pile 312', ess:['Directivité adaptative','Réducteurs de bruit','Anti-Larsen','Bluetooth MFi'],
+   canaux:16, configs:4, sortie:116, gain:58, conso:'1,0 / 2,8 mA', rech:false, pile:'312', bt:true, connect:'MFi', telecom:true, acouph:true, reverb:false, vent:true, hf6k:true,
+   garantieMois:48, teinte:'Graphite', achat:450, conseille:0, prix:1390},
+  {...BASE, id:'B2R', code:'41100399', ean:'4000000100396', fab:'Fabricant B', marque:'Marque B', famille:'Sonea 300', ref:'SN300-R-GR', typeCode:'RIC', classe:'II',
+   desc:'Contour à écouteur déporté rechargeable', ess:['Directivité adaptative','Réducteurs de bruit','Anti-Larsen','Bluetooth MFi'],
+   canaux:16, configs:4, sortie:116, gain:58, conso:'—', rech:true, pile:null, bt:true, connect:'MFi', telecom:true, acouph:true, reverb:false, vent:true, hf6k:true,
+   garantieMois:48, teinte:'Graphite', achat:510, conseille:0, prix:1540},
+  {...BASE, id:'B3',  code:'41100510', ean:'4000000100518', fab:'Fabricant B', marque:'Marque B', famille:'Sonea Invisible', ref:'SNINV-10', typeCode:'CIC', classe:'II', boucle:false, oreille:'Sur mesure (D ou G)',
+   desc:'Intra profond sur mesure, pile 10', ess:['Réducteurs de bruit','Anti-Larsen','Effet pavillon naturel'],
+   canaux:24, configs:4, sortie:112, gain:50, conso:'0,9 / 1,6 mA', rech:false, pile:'10', bt:false, connect:'', telecom:false, acouph:false, reverb:true, vent:false, hf6k:true,
+   garantieMois:48, teinte:'Sur mesure', achat:690, conseille:0, prix:2150},
+  {...BASE, id:'C1',  code:'77010312', ean:'3000000010312', fab:'Fabricant C', marque:'Marque C', famille:'Vexa Intra 1', ref:'VX1-ITE-312', typeCode:'ITE', classe:'I', oreille:'Sur mesure (D ou G)',
+   desc:'Intra-conque sur mesure, pile 312', ess:['Directivité automatique','Réducteur de bruit','Anti-Larsen'],
+   canaux:12, configs:3, sortie:120, gain:55, conso:'1,0 / 2,5 mA', rech:false, pile:'312', bt:false, connect:'', telecom:true, acouph:false, reverb:false, vent:true, hf6k:false,
+   garantieMois:48, teinte:'Sur mesure', achat:230, conseille:0, prix:950},
+  {...BASE, id:'C2',  code:'77070999', ean:'3000000070997', fab:'Fabricant C', marque:'Marque C', famille:'Vexa Pro 7', ref:'VXP7-R-CH', typeCode:'RIC', classe:'II',
+   desc:'Contour à écouteur déporté rechargeable, premium', ess:['Directivité binaurale','Réducteurs de bruit (tous types)','Anti-Larsen','Réglage à distance','Connectivités MFi, ASHA, LE Audio, Auracast'],
+   canaux:48, configs:6, sortie:122, gain:64, conso:'—', rech:true, pile:null, bt:true, connect:'MFi, ASHA, LE Audio, Auracast', telecom:true, acouph:true, reverb:true, vent:true, hf6k:true,
+   garantieMois:60, teinte:'Champagne', achat:890, conseille:0, prix:2290},
+].map(d => ({...d,
+  type: ['BTE','RIC'].includes(d.typeCode) ? 'Contour' : 'Intra',
+  fiche: `http://fiches.${d.marque.toLowerCase().replace(' ','-')}.exemple/Fiches/${d.famille.replace(/ /g,'_')}/${d.ref}.pdf`}));
+const famKey = d => d.marque + '|' + d.famille;
+const famRefs = d => CATALOG.filter(x => famKey(x) === famKey(d));
+const sibling = (d, rech) => famRefs(d).find(x => x.rech === rech);
 
 /* Options. ear:true => prix par appareil (x nb oreilles). cov:true => entre dans la base prise en charge (appareil) */
 const OPTIONS = {
-  alim:     {label:'Alimentation', type:'radio', choices:[
+  alim:     {label:'Alimentation (référence catalogue)', type:'radio', choices:[
               {v:'pile', l:'Piles', p:0},
-              {v:'rech', l:'Rechargeable (Li-ion)', p:150, ear:true, cov:true}]},
+              {v:'rech', l:'Rechargeable (Li-ion)', p:0}]},
   chargeur: {label:'Chargeur', type:'radio', needs:'rech', choices:[
               {v:'std',    l:'Chargeur standard', p:0, note:'inclus'},
               {v:'nomade', l:'Étui nomade avec batterie', p:99},
               {v:'uv',     l:'Station séchage + UV', p:149},
               {v:'none',   l:'Sans chargeur (déjà équipé)', p:-30}]},
   garantie: {label:'Garantie', type:'radio', choices:[
-              {v:'4',   l:'4 ans constructeur', p:0, note:'incluse'},
-              {v:'5',   l:'Extension 5 ans', p:60, ear:true},
-              {v:'pvc', l:'4 ans + perte, vol, casse', p:95, ear:true}]},
+              {v:'4',   l:'Garantie constructeur', p:0, note:'incluse'},
+              {v:'5',   l:'Extension + 12 mois', p:60, ear:true},
+              {v:'pvc', l:'Constructeur + perte, vol, casse', p:95, ear:true}]},
   acc:      {label:'Accessoires', type:'multi', choices:[
-              {v:'tel',  l:'Télécommande', p:79},
-              {v:'tv',   l:'Streamer TV', p:189},
+              {v:'tel',  l:'Télécommande', p:79, needsDev:'telecom'},
+              {v:'tv',   l:'Streamer TV', p:189, needsDev:'bt'},
               {v:'mic',  l:'Micro déporté (réunion, restaurant)', p:249},
               {v:'phone',l:'Clip téléphone fixe', p:149}]},
   autres:   {label:'Autres options', type:'multi', choices:[
               {v:'embout', l:'Embouts sur mesure', p:60, ear:true},
               {v:'piles',  l:'Pack piles 1 an', p:45, needsNot:'rech'},
               {v:'entr',   l:'Kit entretien + déshumidificateur', p:35},
-              {v:'acou',   l:'Programme acouphènes (générateur de bruit)', p:90, ear:true, needsDev:'acouph'},
+              {v:'acou',   l:'Activation programme acouphènes', p:0, needsDev:'acouph', note:'fonction intégrée'},
               {v:'app',    l:'Application smartphone + réglage à distance', p:0, needsDev:'bt', note:'incluse'},
               {v:'pret',   l:'Appareil de prêt pendant réparation', p:40}]},
 };
@@ -451,8 +507,8 @@ let uid = 3;
 const state = {
   step:1, ears:2, forfait:600, payN:1, diffOnly:false, detailOpen:false, chosen:null,
   props:[
-    {id:1, dev:'B1', alim:'pile', chargeur:'std', garantie:'4',   acc:[],           autres:['piles']},
-    {id:2, dev:'A2', alim:'rech', chargeur:'std', garantie:'5',   acc:['tv'],       autres:['app','entr']},
+    {id:1, dev:'A1', alim:'pile', chargeur:'std', garantie:'4',   acc:[],           autres:['piles','acou']},
+    {id:2, dev:'A2R', alim:'rech', chargeur:'std', garantie:'5',  acc:['tv'],       autres:['app','entr']},
     {id:3, dev:'C2', alim:'rech', chargeur:'nomade', garantie:'pvc', acc:['tv','mic'], autres:['app','embout','acou','entr']},
   ],
   mail:{tpl:'props', edited:false, att:{}, sent:[]},
@@ -467,14 +523,21 @@ const eur = n => n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFracti
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dev = p => CATALOG.find(d => d.id === p.dev);
 const findChoice = (key, v) => OPTIONS[key].choices.find(c => c.v === v);
+function optLabel(p, key, ch){
+  const d = dev(p);
+  if (key==='garantie' && ch.v==='4') return `Garantie constructeur ${d.garantieMois} mois`;
+  if (key==='autres' && ch.v==='piles') return `Pack piles ${d.pile||''} – 1 an`.replace('  ',' ');
+  if (key==='alim' && ch.v==='pile') return d.pile ? `Piles ${d.pile}` : (sibling(d,false)?.pile ? `Piles ${sibling(d,false).pile}` : 'Piles');
+  return ch.l;
+}
+const priceOf = p => (p.prix != null ? p.prix : dev(p).prix);
 const propName = p => 'Proposition ' + (state.props.indexOf(p) + 1);
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2800)}
 
 /* Disponibilité d'une option pour une proposition */
 function available(p, key, ch){
   const d = dev(p), o = OPTIONS[key];
-  if (key === 'alim' && ch.v === 'rech' && d.rech === 'non') return false;
-  if (key === 'alim' && ch.v === 'pile' && d.rech === 'inclus') return false;
+  if (key === 'alim') return !!sibling(d, ch.v === 'rech');
   if (o.needs === 'rech' && p.alim !== 'rech') return false;
   if (ch.needsNot === 'rech' && p.alim === 'rech') return false;
   if (ch.needsDev && !d[ch.needsDev]) return false;
@@ -483,8 +546,7 @@ function available(p, key, ch){
 /* Normalise une proposition après changement d'appareil/options */
 function normalize(p){
   const d = dev(p);
-  if (d.rech === 'non') p.alim = 'pile';
-  if (d.rech === 'inclus') p.alim = 'rech';
+  p.alim = d.rech ? 'rech' : 'pile';
   p.acc = p.acc.filter(v => available(p,'acc',findChoice('acc',v)));
   p.autres = p.autres.filter(v => available(p,'autres',findChoice('autres',v)));
 }
@@ -495,13 +557,13 @@ function normalize(p){
 function compute(p){
   const d = dev(p), n = state.ears;
   const lines = [];   // {l, amount, cov}
-  lines.push({l:`${d.modele} × ${n}`, a:d.prix*n, cov:true, k:'dev'});
+  lines.push({l:`${d.famille} (${d.ref}) × ${n}`, a:priceOf(p)*n, cov:true, k:'dev'});
   const add = (key, v) => {
     const ch = findChoice(key, v); if (!ch || !available(p,key,ch)) return;
-    if (key === 'alim' && d.rech === 'inclus') return; // déjà dans le prix
+    if (key === 'alim') return; // l'alimentation est portée par la référence
     if (!ch.p) return;
     const a = ch.ear ? ch.p*n : ch.p;
-    lines.push({l: ch.l + (ch.ear && n>1 ? ` × ${n}` : ''), a, cov:!!ch.cov});
+    lines.push({l: optLabel(p,key,ch) + (ch.ear && n>1 ? ` × ${n}` : ''), a, cov:!!ch.cov});
   };
   add('alim', p.alim);
   if (p.alim === 'rech') add('chargeur', p.chargeur);
@@ -526,24 +588,41 @@ const ICON_EAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICON_INTRA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="12" rx="5" ry="6"/><circle cx="12" cy="11" r="1.5"/></svg>';
 
 function devOptions(sel){
-  const brands = [...new Set(CATALOG.map(d=>d.marque))];
-  return brands.map(b => `<optgroup label="${b}">` + CATALOG.filter(d=>d.marque===b).map(d =>
-    `<option value="${d.id}" ${d.id===sel?'selected':''}>${d.modele} — Classe ${d.classe} · ${d.type} · ${eur(d.prix)}</option>`).join('') + '</optgroup>').join('');
+  const cur = CATALOG.find(d=>d.id===sel);
+  const fams = [...new Map(CATALOG.map(d=>[famKey(d), d])).values()];
+  const brands = [...new Set(fams.map(d=>d.marque))];
+  return brands.map(b => `<optgroup label="${b}">` + fams.filter(d=>d.marque===b).map(d => {
+    const refs = famRefs(d), alims = [...new Set(refs.map(r=>r.rech?'rechargeable':'piles'))].join(' / ');
+    return `<option value="${esc(famKey(d))}" ${famKey(d)===famKey(cur)?'selected':''}>${d.famille} — Classe ${d.classe} · ${d.typeCode} · ${alims}</option>`;}).join('') + '</optgroup>').join('');
 }
 function devTags(d){
   return `<span class="tag ${d.classe==='I'?'cl1':'cl2'}">Classe ${d.classe}${d.classe==='I'?' · 100 % Santé':''}</span>
-    <span class="tag">${d.type} (${d.sous})</span><span class="tag">Gamme ${d.gamme}</span>
-    <span class="tag">${d.canaux} canaux</span>${d.bt?'<span class="tag">Bluetooth</span>':''}
-    <span class="tag">Rechargeable : ${d.rech==='inclus'?'de série':d.rech==='option'?'en option':'non'}</span>`;
+    <span class="tag">${TYPES[d.typeCode]}</span><span class="tag">${d.canaux} canaux</span>
+    <span class="tag">${d.rech?'Rechargeable':'Piles '+d.pile}</span>${d.bt?'<span class="tag">Bluetooth</span>':''}
+    <span class="tag">Garantie ${d.garantieMois} mois</span>`;
+}
+const yn = v => v ? 'Oui' : 'Non';
+function ficheHTML(p){
+  const d = dev(p);
+  const F = [['Code commande',d.code],['Code article',d.ean],['Fabricant',d.fab],['Code produit fabricant',d.ref],['Type',TYPES[d.typeCode]],['Teinte',d.teinte],
+    ['Classe',d.classe],['Nombre de canaux',d.canaux],['Sortie / gain total',`${d.sortie} dB / ${d.gain} dB`],['Alimenté par',d.rech?'Rechargeable':'Piles '+d.pile],
+    ['Bluetooth',d.bt?'Oui ('+d.connect+')':'Non'],['Compatibilité télécommande',yn(d.telecom)],['Boucle magnétique',yn(d.boucle)],['Réducteur d\'acouphènes',yn(d.acouph)],
+    ['Réducteur de réverbération',yn(d.reverb)],['Fréquences > 6000 Hz',yn(d.hf6k)],['Durée garantie',d.garantieMois+' mois'],['Oreille porteuse',d.oreille],
+    ['Disponible en dépôt',yn(d.dispoDepot)],['Prix achat catalogue',eur(d.achat)],['Prix conseillé',eur(d.conseille)]];
+  return `<details class="fiche" data-fiche="${p.id}" ${p.ficheOpen?'open':''}><summary>Fiche catalogue · ${d.ref}</summary>
+    <p class="fdesc">${d.desc}</p><p class="fess">${d.ess.join(' · ')}</p>
+    <dl>${F.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <a href="${d.fiche}" target="_blank" rel="noopener">↗ Lien fiche technique</a></details>`;
 }
 function chipsFor(p, key){
-  const o = OPTIONS[key], n = state.ears;
+  const o = OPTIONS[key], d = dev(p);
   return o.choices.map(ch => {
     const ok = available(p,key,ch);
     const on = o.type==='radio' ? p[key]===ch.v : p[key].includes(ch.v);
-    let price = ch.note ? ch.note : ch.p===0 ? '' : (ch.p>0?'+':'') + eur(ch.ear?ch.p:ch.p) + (ch.ear?' /app.':'');
-    if (key==='alim' && ch.v==='rech' && dev(p).rech==='inclus') price = 'de série';
-    return `<button class="chip" data-pid="${p.id}" data-key="${key}" data-v="${ch.v}" aria-pressed="${on&&ok}" ${ok?'':'disabled'}>${o.type==='multi'?'<span class="ck"></span>':''}<span>${ch.l}${price?`<br><small>${price}</small>`:''}</span></button>`;
+    let price = ch.note ? ch.note : ch.p===0 ? '' : (ch.p>0?'+':'') + eur(ch.p) + (ch.ear?' /app.':'');
+    if (key==='alim') { const sib = sibling(d, ch.v==='rech');
+      price = !sib ? 'pas de référence' : sib.id===d.id ? 'réf. '+d.ref : ((sib.prix-d.prix)>=0?'+':'') + eur(sib.prix-d.prix) + ' /app.'; }
+    return `<button class="chip" data-pid="${p.id}" data-key="${key}" data-v="${ch.v}" aria-pressed="${on&&ok}" ${ok?'':'disabled'}>${o.type==='multi'?'<span class="ck"></span>':''}<span>${optLabel(p,key,ch)}${price?`<br><small>${price}</small>`:''}</span></button>`;
   }).join('');
 }
 function renderCompose(){
@@ -556,15 +635,23 @@ function renderCompose(){
         <button class="btn icon ghost" title="Supprimer" data-del="${p.id}" ${state.props.length<=2?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
       </div>
       <div class="pcard-b">
-        <div class="field"><label for="dev${p.id}">Appareil auditif</label>
+        <div class="field"><label for="dev${p.id}">Appareil auditif (famille)</label>
           <select class="dev" id="dev${p.id}" data-pid="${p.id}">${devOptions(p.dev)}</select>
-          <div class="devinfo">${devTags(d)}</div></div>
+          <div class="devinfo">${devTags(d)}</div>${ficheHTML(p)}</div>
+        <div class="field"><label for="prix${p.id}">Prix de vente / appareil</label>
+          <div class="pvrow"><input class="pv" type="number" min="0" step="10" id="prix${p.id}" data-pid="${p.id}" value="${priceOf(p)}"><span>€ TTC</span>
+          <span class="hint">Prix conseillé catalogue : ${eur(d.conseille)} · tarif magasin : ${eur(d.prix)}</span></div>
+          <div class="warn" id="warn${p.id}">${warnHTML(p)}</div></div>
         ${['alim','chargeur','garantie','acc','autres'].map(k => `<div class="field"><span class="lbl">${OPTIONS[k].label}</span><div class="seg">${chipsFor(p,k)}</div>
-          ${k==='chargeur'&&p.alim!=='rech'?'<div class="hint">Disponible uniquement en version rechargeable.</div>':''}</div>`).join('')}
+          ${k==='chargeur'&&p.alim!=='rech'?'<div class="hint">Uniquement avec une référence rechargeable.</div>':''}</div>`).join('')}
       </div>
       <div class="pcard-f" id="foot${p.id}">${footHTML(r)}</div>
     </article>`;
   }).join('') + (state.props.length<3 ? `<button class="addcard" id="addProp">+ Ajouter une proposition<br><span class="note">(3 maximum)</span></button>` : '');
+}
+function warnHTML(p){
+  const d = dev(p);
+  return d.classe==='I' && priceOf(p) > PRIX_MAX_CLASSE1 ? `⚠ Classe I : prix limite de vente ${eur(PRIX_MAX_CLASSE1)} par appareil.` : '';
 }
 function footHTML(r){
   return `<div>Prix total<b>${eur(r.total)}</b></div><div>Rég. obligatoire<b>${eur(r.ss)}</b></div><div>Mutuelle (estim.)<b>${eur(r.amc)}</b></div><div class="rac">Reste à charge<b>${eur(r.rac)}</b></div>`;
@@ -590,9 +677,9 @@ function orderedProps(){ // ordre d'affichage : du moins cher au plus cher (rest
 function optRow(p, key, v, n){
   const ch = findChoice(key, v), ok = available(p,key,ch);
   const on = ok && (OPTIONS[key].type==='radio' ? p[key]===v : p[key].includes(v));
-  const incl = on && (ch.p===0 || (key==='alim' && dev(p).rech==='inclus'));
+  const incl = on && ch.p===0;
   const val = !ok ? 'non concerné' : !on ? '—' : incl ? 'inclus' : eur(ch.ear?ch.p*n:ch.p);
-  return {html:`<div class="row ${on?'':'off'}"><span class="ico ${on?(incl?'inc':'yes'):'no'}">${on?'✓':'–'}</span><span class="lab">${ch.l}</span><span class="val">${val}</span></div>`, cmp:on?'1':'0'};
+  return {html:`<div class="row ${on?'':'off'}"><span class="ico ${on?(incl?'inc':'yes'):'no'}">${on?'✓':'–'}</span><span class="lab">${optLabel(p,key,ch)}</span><span class="val">${val}</span></div>`, cmp:on?'1':'0'};
 }
 function buildRows(list){
   const n = state.ears, bmap = badges();
@@ -609,25 +696,32 @@ function buildRows(list){
     return {html:`<div class="payline">${N===1?'Paiement <b>comptant</b>':`soit <b>${N} x</b> <em>${eur(Math.round(r.rac/N*100)/100)}</em> / mois`}${r.rac===0?' · <b>0 € à régler</b>':''}</div>`};});
   R('cta', p => ({html:`<div class="cta"><button class="btn ${state.chosen===p.id?'green':'primary'}" data-choose="${p.id}">${state.chosen===p.id?'✓ Proposition retenue':'Choisir cette proposition ›'}</button></div>`}));
   R('tags', p => { const d=dev(p); const t=[];
-    if (d.classe==='I') t.push('100 % Santé'); if (p.alim==='rech') t.push('Rechargeable'); if (d.bt) t.push('Bluetooth');
+    if (d.classe==='I') t.push('100 % Santé'); t.push(p.alim==='rech'?'Rechargeable':'Piles '+d.pile); if (d.bt) t.push('Bluetooth'); if (d.acouph) t.push('Acouphènes');
     if (p.acc.includes('tv')) t.push('TV sans fil'); if (p.garantie==='pvc') t.push('Perte / vol / casse');
     return {html:`<div class="tags">${t.map(x=>`<span class="tag">${x}</span>`).join('')}</div>`};});
 
   R('s-dev', () => ({html:`<div class="sect">Appareil${n>1?'s (× 2)':''}</div>`}));
   R('dev', p => { const d=dev(p);
-    return {html:`<div class="devrow"><span class="devthumb">${d.type==='Intra'?ICON_INTRA:ICON_EAR}</span><span class="lab"><b>${d.marque} – ${d.modele}</b><small>${d.type} ${d.sous} · gamme ${d.gamme}</small></span><span class="val">${eur(d.prix)}<small style="display:block;font-weight:400;color:var(--ink-3);font-size:11px;text-align:right">/ appareil</small></span></div>`, cmp:d.id};}, true);
+    return {html:`<div class="devrow"><span class="devthumb">${d.type==='Intra'?ICON_INTRA:ICON_EAR}</span><span class="lab"><b>${d.marque} – ${d.famille}</b><small>${d.desc} · réf. ${d.ref}</small></span><span class="val">${eur(priceOf(p))}<small style="display:block;font-weight:400;color:var(--ink-3);font-size:11px;text-align:right">/ appareil</small></span></div>`, cmp:d.id};}, true);
   const plain = (key,label,fn) => R(key, p => { const v = fn(p, dev(p)); return {html:`<div class="row"><span class="lab"><small>${label}</small></span><span class="val">${v}</span></div>`, cmp:v}; }, true);
   plain('classe','Classe', (p,d)=> d.classe==='I' ? '<span class="tag cl1">Classe I · 100 % Santé</span>' : '<span class="tag cl2">Classe II</span>');
-  plain('type','Type', (p,d)=> d.type==='Intra' ? 'Intra-auriculaire' : "Contour d'oreille");
-  plain('canaux','Canaux de traitement', (p,d)=> d.canaux);
-  plain('bruit','Réduction de bruit', (p,d)=> d.bruit);
-  plain('bt','Connexion smartphone / TV', (p,d)=> d.bt ? 'Bluetooth direct' : 'Via accessoire');
+  plain('type','Type', (p,d)=> TYPES[d.typeCode]);
+  plain('canaux','Nombre de canaux', (p,d)=> d.canaux);
+  plain('puiss','Sortie / gain total', (p,d)=> `${d.sortie} dB / ${d.gain} dB`);
+  plain('bt','Bluetooth', (p,d)=> d.bt ? d.connect : 'Non');
+  plain('gar','Garantie constructeur', (p,d)=> d.garantieMois + ' mois');
+  R('s-fct', () => ({html:`<div class="sect">Fonctions (fiche catalogue)</div>`}));
+  [['acouph',"Réducteur d'acouphènes"],['telecom','Compatible télécommande'],['boucle','Boucle magnétique'],['vent','Réduction du bruit du vent'],
+   ['reverb','Réducteur de réverbération'],['hf6k','Fréquences au-dessus de 6 000 Hz'],['larsen','Anti-Larsen']].forEach(([k,l]) =>
+    R('f-'+k, p => { const on = !!dev(p)[k];
+      return {html:`<div class="row ${on?'':'off'}"><span class="ico ${on?'yes':'no'}">${on?'✓':'–'}</span><span class="lab">${l}</span><span class="val">${on?'Oui':'Non'}</span></div>`, cmp:String(on)}; }, true));
 
   R('s-opt', () => ({html:`<div class="sect">Options et services</div>`}));
   ['alim','chargeur','garantie'].forEach(k => {
-    R(k, p => { const ch=findChoice(k,p[k]), ok=available(p,k,ch); const incl = ch.p===0 || (k==='alim'&&dev(p).rech==='inclus');
-      const val = !ok ? '—' : incl ? (ch.note||'inclus') : eur(ch.ear?ch.p*n:ch.p);
-      return {html:`<div class="row ${ok?'':'off'}"><span class="ico ${ok?(incl?'inc':'yes'):'no'}">${ok?'✓':'–'}</span><span class="lab"><small>${OPTIONS[k].label}</small>${ok?ch.l:'Non concerné'}</span><span class="val">${val}</span></div>`, cmp:ok?ch.v:'x'}; }, true);
+    R(k, p => { const ch=findChoice(k,p[k]), ok=available(p,k,ch); const incl = ch.p===0 || k==='alim';
+      const val = !ok ? '—' : k==='alim' ? 'dans le prix' : incl ? (ch.note||'inclus') : eur(ch.ear?ch.p*n:ch.p);
+      const lab = k==='alim' ? (dev(p).rech ? 'Rechargeable (Li-ion)' : 'Piles '+dev(p).pile) : optLabel(p,k,ch);
+      return {html:`<div class="row ${ok?'':'off'}"><span class="ico ${ok?(incl?'inc':'yes'):'no'}">${ok?'✓':'–'}</span><span class="lab"><small>${k==='alim'?'Alimentation':OPTIONS[k].label}</small>${ok?lab:'Non concerné'}</span><span class="val">${val}</span></div>`, cmp:ok?ch.v:'x'}; }, true);
   });
   R('s-acc', () => ({html:`<div class="sect">Accessoires</div>`}));
   OPTIONS.acc.choices.forEach(ch => R('acc-'+ch.v, p => optRow(p,'acc',ch.v,n), true));
@@ -673,7 +767,7 @@ function renderCompare(){
   const ret = $('#retained');
   const ch = state.props.find(p=>p.id===state.chosen);
   ret.classList.toggle('show', !!ch);
-  if (ch) { const r=compute(ch); ret.innerHTML = `<b>✓ ${propName(ch)} retenue</b> — ${dev(ch).marque} ${dev(ch).modele} · reste à charge ${eur(r.rac)}<span class="sp"></span>
+  if (ch) { const r=compute(ch); ret.innerHTML = `<b>✓ ${propName(ch)} retenue</b> — ${dev(ch).marque} ${dev(ch).famille} · reste à charge ${eur(r.rac)}<span class="sp"></span>
     <button class="btn sm" id="btnDevis">Générer le devis normalisé</button><button class="btn sm primary" data-goto="3">Envoyer la confirmation</button><button class="btn sm ghost" id="btnUnchoose">Annuler</button>`; }
   $('#printDate').textContent = new Date().toLocaleDateString('fr-FR');
 }
@@ -727,7 +821,7 @@ function mailProps(){
 }
 function propsText(){
   return mailProps().map(p => { const d=dev(p), r=compute(p);
-    return `• ${propName(p)} : ${d.marque} ${d.modele} (classe ${d.classe}, ${d.type.toLowerCase()}${p.alim==='rech'?', rechargeable':''})
+    return `• ${propName(p)} : ${d.marque} ${d.famille} (classe ${d.classe}, ${d.type.toLowerCase()}${p.alim==='rech'?', rechargeable':', piles '+d.pile})
    Prix total ${eur(r.total)} – reste à charge estimé ${eur(r.rac)}`; }).join('\n');
 }
 function fill(s){
@@ -752,8 +846,8 @@ function attachments(){
       {id:'quit', l:'Quittance', s: chosen?'PDF · après encaissement':'Disponible après la vente', dis:!chosen, def:false},
     ]},
     {g:'Documentation des appareils', items: devs.flatMap(d => [
-      {id:'ft-'+d.id, l:`Fiche technique – ${d.marque} ${d.modele}`, s:'PDF · 2 pages', def:true},
-      {id:'nt-'+d.id, l:`Notice d'utilisation – ${d.modele}`, s:'PDF · 24 pages', def:false},
+      {id:'ft-'+d.id, l:`Fiche technique – ${d.marque} ${d.famille} (${d.ref})`, s:'PDF · récupéré via « Lien fiche technique » du catalogue', def:true},
+      {id:'nt-'+d.id, l:`Notice d'utilisation – ${d.famille}`, s:'Absente du catalogue actuel (champ à créer)', dis:true, def:false},
     ])},
     {g:'Supports Atol', items:[
       {id:'fly1', l:'Flyer « Bien entendre avec Atol »', s:'PDF · 1 page', def:true, img:true},
@@ -771,20 +865,14 @@ function renderAtt(){
 }
 function docLinks(){
   const devs = [...new Map(mailProps().map(p=>[dev(p).id,dev(p)])).values()];
-  return devs.map(d => { const slug = d.modele.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-    const host = 'docs.' + d.marque.toLowerCase().replace(' ','-') + '.exemple';
-    return {d, links:[
-      {l:'Fiche produit', u:`https://${host}/${slug}`},
-      {l:'Notice', u:`https://${host}/${slug}/notice.pdf`},
-      {l:'Vidéos de prise en main', u:`https://${host}/${slug}/videos`},
-      ...(d.bt?[{l:'Application & appairage', u:`https://${host}/${slug}/app`}]:[]),
-    ]}; });
+  return devs.map(d => ({d, links:[{l:'Fiche technique (PDF)', u:d.fiche}]}));
 }
 function renderLinks(){
   const L = docLinks();
   $('#linksBlock').innerHTML = `<div class="links"><div class="lh">Documentation de vos appareils<span class="sp"></span><span class="note">${L.length} appareil(s)</span></div>${L.map(x =>
-    `<div class="li"><b>${x.d.marque} – ${x.d.modele}</b>${x.links.map(k=>`<a href="#" title="${k.u}" onclick="return false">↗ ${k.l}</a>`).join('')}</div>`).join('')}</div>
-    <p class="note" style="margin:8px 0 0">Liens issus du catalogue fournisseur (adresses fictives). ${state.mail.tpl==='choix'&&state.chosen?'Limités à l\'appareil retenu.':'Tous les appareils proposés.'}</p>`;
+    `<div class="li"><b>${x.d.marque} – ${x.d.famille} <span class="note">réf. ${x.d.ref}</span></b>${x.links.map(k=>`<a href="${k.u}" target="_blank" rel="noopener" title="${k.u}">↗ ${k.l}</a>`).join('')}
+      <span class="note">Notice · vidéos · appli : non disponibles au catalogue</span></div>`).join('')}</div>
+    <p class="note" style="margin:8px 0 0">Lien issu du champ « Lien fiche technique » de la fiche catalogue (adresses fictives). ${state.mail.tpl==='choix'&&state.chosen?'Limité à l\'appareil retenu.':'Tous les appareils proposés.'}</p>`;
 }
 function renderPreview(){
   const sel = attachments().flatMap(g=>g.items).filter(it=>state.mail.att[it.id]);
@@ -792,7 +880,7 @@ function renderPreview(){
   $('#preview').innerHTML = `<div class="ph"><div><b>De :</b> ${esc(MAGASIN.nom)} &lt;audition.0412@atol.exemple&gt;</div><div><b>À :</b> ${esc($('#mTo').value)}${$('#mCc').value?' · <b>Cc :</b> '+esc($('#mCc').value):''}</div><div><b>Objet :</b> ${esc($('#mSubj').value)}</div></div>
     <div class="pmark">atol<small>les opticiens · audition</small></div>
     <div class="pb">${esc($('#mBody').value)}</div>
-    ${L.length?`<div style="padding:0 18px 14px"><div class="links"><div class="lh">📘 Documentation de vos appareils</div>${L.map(x=>`<div class="li"><b>${x.d.marque} – ${x.d.modele}</b>${x.links.map(k=>`<a href="#" onclick="return false">${k.l}</a>`).join('')}</div>`).join('')}</div></div>`:''}
+    ${L.length?`<div style="padding:0 18px 14px"><div class="links"><div class="lh">📘 Documentation de vos appareils</div>${L.map(x=>`<div class="li"><b>${x.d.marque} – ${x.d.famille}</b>${x.links.map(k=>`<a href="#" onclick="return false">${k.l}</a>`).join('')}</div>`).join('')}</div></div>`:''}
     <div class="patt">${sel.map(it=>`<span class="tag">📎 ${esc(it.l)}</span>`).join('') || '<span class="note">Aucune pièce jointe</span>'}</div>
     <div class="pfoot">${esc(MAGASIN.nom)} · ${MAGASIN.tel} · Vous recevez cet email suite à votre rendez-vous en magasin.</div>`;
 }
@@ -847,7 +935,8 @@ document.addEventListener('click', e => {
 
   if (t.classList.contains('chip')) {
     const p = state.props.find(x=>x.id==t.dataset.pid), key=t.dataset.key, v=t.dataset.v;
-    if (OPTIONS[key].type==='radio') p[key]=v;
+    if (key==='alim') { const sib = sibling(dev(p), v==='rech'); if (sib) { p.dev = sib.id; p.prix = null; } }
+    else if (OPTIONS[key].type==='radio') p[key]=v;
     else p[key] = p[key].includes(v) ? p[key].filter(x=>x!==v) : [...p[key], v];
     normalize(p); return refreshCompose(p.id);
   }
@@ -859,7 +948,7 @@ document.addEventListener('click', e => {
     state.props = state.props.filter(x=>x.id!=t.dataset.del);
     if (state.chosen==t.dataset.del) state.chosen=null; state.mail.edited=false; return render();
   }
-  if (t.id==='addProp') { state.props.push({id:++uid, dev:'A1', alim:'pile', chargeur:'std', garantie:'4', acc:[], autres:[]}); state.mail.edited=false; return render(); }
+  if (t.id==='addProp') { state.props.push({id:++uid, dev:'B1', alim:'pile', chargeur:'std', garantie:'4', acc:[], autres:[]}); state.mail.edited=false; return render(); }
 
   if (t.dataset.choose) {
     const id = +t.dataset.choose;
@@ -894,7 +983,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.classList.contains('dev')) { const p=state.props.find(x=>x.id==t.dataset.pid); p.dev=t.value; normalize(p); state.mail.edited=false; return refreshCompose(p.id); }
+  if (t.classList.contains('dev')) { const p=state.props.find(x=>x.id==t.dataset.pid); const refs=CATALOG.filter(d=>famKey(d)===t.value);
+    p.dev=(refs.find(d=>d.rech===(p.alim==='rech'))||refs[0]).id; p.prix=null; normalize(p); state.mail.edited=false; return refreshCompose(p.id); }
   if (t.id==='diffOnly') { state.diffOnly=t.checked; return renderCompare(); }
   if (t.id==='oreilles') { state.ears=+t.value; state.mail.edited=false; return render(); }
   if (t.id==='mTpl') { state.mail.tpl=t.value; state.mail.edited=false; renderMail(); return renderBottom(); }
@@ -903,11 +993,14 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.classList.contains('pv')) { const p=state.props.find(x=>x.id==t.dataset.pid); p.prix=Math.max(0,+t.value||0); state.mail.edited=false;
+    $('#foot'+p.id).innerHTML=footHTML(compute(p)); $('#warn'+p.id).innerHTML=warnHTML(p); return renderBottom(); }
   if (t.id==='forfait') { state.forfait=Math.max(0,+t.value||0); state.mail.edited=false; return render(); }
   if (['mBody','mSubj'].includes(t.id)) { state.mail.edited=true; return renderPreview(); }
   if (['mTo','mCc'].includes(t.id)) return renderPreview();
 });
 
+document.addEventListener('toggle', e => { const f=e.target; if (f.dataset && f.dataset.fiche) { const p=state.props.find(x=>x.id==f.dataset.fiche); if (p) p.ficheOpen=f.open; } }, true);
 state.props.forEach(normalize);
 go(1);
 </script>
