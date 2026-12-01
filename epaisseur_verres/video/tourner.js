@@ -42,7 +42,7 @@ const HABILLAGE = `
   document.head.appendChild(css);
   const el = (id) => { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); return d; };
   const cap = el('vidCap'), hl = el('vidHl'), carton = el('vidCarton'), cur = el('vidCurseur');
-  cur.style.left = '640px'; cur.style.top = '360px';
+  cur.style.left = '800px'; cur.style.top = '450px';
   document.addEventListener('mousemove', (e) => { cur.style.left = e.clientX + 'px'; cur.style.top = e.clientY + 'px'; }, true);
   document.addEventListener('mousedown', (e) => {
     const r = document.createElement('div'); r.className = 'vidClic'; r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
@@ -64,8 +64,8 @@ const HABILLAGE = `
 (async () => {
   const navigateur = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const contexte = await navigateur.newContext({
-    viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1,
-    recordVideo: { dir: SORTIE, size: { width: 1280, height: 720 } },
+    viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1,
+    recordVideo: { dir: SORTIE, size: { width: 1600, height: 900 } },
   });
   const p = await contexte.newPage();
   const t0 = Date.now();
@@ -83,6 +83,14 @@ const HABILLAGE = `
   const attendre = (ms) => p.waitForTimeout(ms);
   const vid = (fn, ...a) => p.evaluate(([f, args]) => window.__vid[f](...args), [fn, a]);
   const sousTitre = async (t, s, ms = 2600) => { await vid("cap", t, s || ""); await attendre(ms); };
+  const enHaut = async (sel) => {
+    await p.evaluate((s) => {
+      const h = document.querySelector("header").getBoundingClientRect().height;
+      const y = document.querySelector(s).getBoundingClientRect().top + window.scrollY - h - 10;
+      window.scrollTo({ top: y, behavior: "smooth" });
+    }, sel);
+    await attendre(900);
+  };
   const centrer = async (sel) => { await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center", behavior: "smooth" }), sel); await attendre(700); };
   const viser = async (sel) => {
     const loc = p.locator(sel).first();
@@ -135,8 +143,7 @@ const HABILLAGE = `
   await vid("hl", null);
 
   chapitre("Rendu 3D illustration");
-  await p.evaluate(() => document.querySelector("#tabPanel3d").scrollIntoView({ block: "start", behavior: "smooth" }));
-  await attendre(800);
+  await enHaut("#tabPanel3d");
   await vid("hl", "#scene3d");
   await sousTitre("Le rendu 3D côte à côte", "1.50 standard à gauche, la sélection à droite, avec l'épaisseur réelle au bord", 2600);
   await tourner("#scene3d", 260, 40);
@@ -167,8 +174,8 @@ const HABILLAGE = `
   await vid("hl", null);
 
   chapitre("Comparatif des indices");
-  await centrer("#tabBtnCompare");
-  await cliquer("#tabBtnCompare", 600);
+  await cliquer("#tabBtnCompare", 300);
+  await enHaut("#tabBtnCompare");
   await vid("hl", "#tabPanelCompare");
   await sousTitre("Le comparatif de tous les indices", "Pour cette monture et cette correction, avec l'indice recommandé", 2800);
   await cliquer('#indicesTableBody tr[data-val="1.67"]', 900);
@@ -182,14 +189,15 @@ const HABILLAGE = `
   await cliquer("#btnModeExpert", 900);
   await sousTitre("Mode Expert", "Base, centre mini, précalibrage, diamètre de palet, constringence (Abbe)", 2600);
   await cliquer("#tabBtnBevel", 600);
-  await centrer("#bevelTopBox");
+  await enHaut("#tabPanelBevel");
   await vid("hl", "#tabPanelBevel");
   await sousTitre("Analyse monture & biseau", "Position du biseau dans la rainure, débord devant et derrière le cercle", 1500);
   {
     const b = await p.locator("#bevelSliderTab").boundingBox();
     const y = b.y + b.height / 2;
-    await p.mouse.move(b.x + b.width * 0.33, y, { steps: 15 }); await p.mouse.down();
-    await p.mouse.move(b.x + b.width * 0.6, y, { steps: 30 }); await p.mouse.move(b.x + b.width * 0.15, y, { steps: 30 }); await p.mouse.up();
+    await p.mouse.move(b.x + b.width * 0.33, y, { steps: 8 }); await p.mouse.down();
+    await p.mouse.move(b.x + b.width * 0.6, y, { steps: 6 }); await attendre(300);
+    await p.mouse.move(b.x + b.width * 0.15, y, { steps: 8 }); await p.mouse.up();
   }
   await cliquer('#bevelTopBox [data-action="biseauOptimal"]', 900);
   await sousTitre("« Biseau optimal » : rien ne dépasse devant", "Zooms haut, bas, nasal, temporal, découpes et synthèse atelier", 2600);
