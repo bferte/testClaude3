@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AS3.2 Audio – Présentation client (catalogue)</title>
+<style>
+/* Écran de présentation client : cartes alignées ligne à ligne, données catalogue ECHO uniquement */
+:root{
+  color-scheme:light;
+  --navy:#143a6b; --navy-2:#1f4f8c; --navy-soft:#e8eef7;
+  --bg:#f5f4f2; --card:#ffffff; --line:#e3e1dc; --line-2:#d3d7de;
+  --ink:#1b2a41; --ink-2:#4a5a72; --ink-3:#7c8799;
+  --orange:#ef9416; --orange-soft:#fdf0dc; --orange-ink:#a85f00;
+  --green:#1d9a68; --green-soft:#e1f3ea; --green-ink:#137149;
+  --blue:#2f6fd6; --blue-soft:#e3ecfb; --blue-ink:#1d4f9f;
+  --red:#c8412f; --radius:10px;
+  --shadow:0 1px 2px rgba(20,58,107,.06),0 2px 8px rgba(20,58,107,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.appbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:0 20px;min-height:52px;flex-wrap:wrap}
+.logo{display:flex;align-items:baseline;gap:8px;font-weight:700}
+.logo b{font-size:22px;letter-spacing:-.5px}
+.logo span{font-size:12px;opacity:.75;font-weight:500}
+.mod{background:rgba(255,255,255,.14);padding:3px 10px;border-radius:20px;font-size:12px}
+.mod.hl{background:var(--orange)}
+main{max-width:1400px;margin:0 auto;padding:16px 20px 32px}
+h1{font-size:22px;margin:0;color:var(--navy)}
+.pagehead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line-2);margin-bottom:14px}
+.pagehead .src{padding-left:14px;border-left:1px solid var(--line-2);color:var(--ink-2);font-size:12.5px}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:7px;border:1px solid var(--navy);background:#fff;color:var(--navy);padding:8px 14px;font-weight:600;font-size:13px;white-space:nowrap}
+.btn:hover{background:var(--navy-soft)}
+.btn.primary{background:var(--navy);color:#fff}
+.btn.primary:hover{background:var(--navy-2)}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn svg{width:16px;height:16px}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink-2)}
+.switch input{appearance:none;width:36px;height:20px;border-radius:20px;background:#cfd5de;position:relative;margin:0;cursor:pointer;transition:.15s}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked{background:var(--navy)}
+.switch input:checked::after{left:18px}
+.note{font-size:12px;color:var(--ink-3)}
+.retained{display:none;align-items:center;gap:12px;background:var(--green-soft);border:1px solid #b8e1cc;color:var(--green-ink);padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13.5px}
+.retained.show{display:flex}
+
+.cmp-wrap{overflow-x:auto;padding-bottom:6px}
+.cmp{display:grid;column-gap:20px;justify-content:safe center}
+.cell{background:var(--card);padding:0 18px;border-left:1px solid var(--line);border-right:1px solid var(--line);min-width:0}
+.cell.top{border-top:4px solid var(--c);border-radius:var(--radius) var(--radius) 0 0;padding-top:14px}
+.cell.bot{border-bottom:1px solid var(--line);border-radius:0 0 var(--radius) var(--radius);padding-bottom:16px}
+.ptitle{display:flex;align-items:center;gap:8px}
+.ptitle h3{margin:0;font-size:13px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.4px;flex:1}
+.chosen-flag{background:var(--green);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px}
+select.pick{width:100%;margin-top:8px;border:1px solid var(--line-2);border-radius:7px;padding:7px 8px;background:#fff;font-size:12.5px}
+.ident{padding:12px 0 10px}
+.ident .brand{font-size:12px;font-weight:700;color:var(--c);text-transform:uppercase;letter-spacing:.5px}
+.ident .name{font-size:19px;font-weight:800;color:var(--navy);line-height:1.2;margin:2px 0 4px}
+.ident .code{font-size:12px;color:var(--ink-3)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 12px;min-height:34px}
+.tag{display:inline-flex;align-items:center;font-size:11.5px;padding:3px 9px;border-radius:20px;background:#eef1f5;color:var(--ink-2);white-space:nowrap}
+.tag.cl1{background:var(--green-soft);color:var(--green-ink);font-weight:600}
+.tag.cl2{background:var(--blue-soft);color:var(--blue-ink);font-weight:600}
+.tag.clno{background:#f0f1f3;color:var(--ink-2);font-weight:600}
+.qrrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);min-height:154px}
+.qrrow .qr{flex:none;border:1px solid var(--line);border-radius:6px;background:#fff}
+.qrrow .lab{font-size:12.5px;min-width:0}
+.qrrow .lab b{display:block;color:var(--navy);font-size:13px}
+.qrrow .lab a{color:var(--blue);font-size:11px;word-break:break-all;text-decoration:none}
+.qrmiss{flex:none;width:132px;height:132px;border:1.5px dashed var(--line-2);border-radius:6px;display:grid;place-items:center;text-align:center;font-size:11px;color:var(--ink-3);padding:6px}
+.sect{font-weight:700;color:var(--navy);padding:14px 0 6px;font-size:13.5px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed #eceae5;font-size:13px;min-height:38px}
+.row .lab{flex:0 1 45%;min-width:0;color:var(--ink-3);font-size:12px}
+.row.bool .lab{flex:1}
+.row .val{flex:1;min-width:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row .ico{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:700}
+.row .ico.yes{background:var(--green-soft);color:var(--green-ink)}
+.row .ico.no{background:#f0f1f3;color:#a3abb7}
+.row.bool .lab{color:var(--ink);font-size:13px}
+.row.off .lab,.row.off .val{color:#a3abb7;font-weight:500}
+.row.na .val{color:var(--ink-3);font-weight:500;font-style:italic}
+.desc{font-size:12.5px;color:var(--ink-2);padding:4px 0 6px;border-top:1px dashed #eceae5}
+.acc summary{cursor:pointer;color:var(--navy);font-weight:600;font-size:13px;padding:6px 0}
+.acc ul{margin:4px 0 6px;padding-left:18px;font-size:12px;color:var(--ink-2);max-height:220px;overflow:auto}
+.cta{padding-top:12px}
+.cta .btn{width:100%;padding:11px}
+.legal{font-size:11.5px;color:var(--ink-3);margin-top:16px;max-width:960px}
+.legal b{color:var(--ink-2)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:20;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.print-head{display:none}
+.ppbar{display:none}
+
+@media (max-width:760px){
+  main{padding:12px 12px 32px}
+  .appbar{padding:6px 12px}
+  .pagehead .src{border-left:0;padding-left:0}
+}
+/* Aperçu impression (utilisé dans la version en ligne, qui ne peut pas ouvrir l'impression) */
+body.pp{background:#e6e8ec}
+body.pp .appbar,body.pp .no-print{display:none!important}
+body.pp main{background:#fff;max-width:1123px;margin:16px auto;padding:28px;box-shadow:0 4px 24px rgba(0,0,0,.15)}
+body.pp .print-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:8px;margin-bottom:10px}
+body.pp .ppbar{display:flex;position:sticky;top:env(safe-area-inset-top,0px);z-index:6;gap:10px;align-items:center;justify-content:center;background:var(--navy);color:#fff;padding:10px 16px;font-size:13px}
+body.pp .ppbar .btn{background:#fff}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body{background:#fff;font-size:11.5px}
+  .appbar,.no-print,.toast,.ppbar{display:none!important}
+  main{padding:0;max-width:none}
+  .print-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy);padding-bottom:8px;margin-bottom:10px}
+  .cmp-wrap{overflow:visible}
+  .cmp{grid-template-columns:repeat(var(--n),minmax(0,1fr))!important;column-gap:10px}
+  .cell{padding:0 10px;border-color:#ccc}
+  .cell,.tag,.row .ico,.chosen-flag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .row{min-height:26px;padding:3px 0}
+  .acc{display:none}
+}
+</style>
+</head>
+<body>
+<div class="ppbar">Aperçu avant impression (A4 paysage) · dans AS3.2, ce bouton ouvrira l'impression directe <button class="btn" id="ppClose">Fermer l'aperçu</button></div>
+<header class="appbar">
+  <div class="logo"><b>atol</b><span>AS3.2</span></div>
+  <span class="mod">Module Audio · Ventes</span>
+  <span class="mod hl">Présentation client · données catalogue uniquement</span>
+</header>
+<main>
+  <div class="print-head">
+    <div class="logo"><b style="color:var(--navy)">atol</b><span style="color:var(--ink-3)">audition</span></div>
+    <div style="text-align:right;font-size:12px">Comparatif des propositions d'appareillage auditif<br><span id="printSrc"></span></div>
+  </div>
+  <div class="pagehead">
+    <h1>Comparaison des propositions</h1>
+    <span class="src" id="src"></span>
+    <div class="sp"></div>
+    <button class="btn no-print" id="btnPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Imprimer</button>
+  </div>
+  <div class="retained no-print" id="retained"></div>
+  <div class="toolbar no-print">
+    <label class="switch"><input type="checkbox" id="diffOnly"> Afficher uniquement les différences</label>
+    <div class="sp"></div>
+    <span class="note" id="count"></span>
+  </div>
+  <div class="cmp-wrap"><div class="cmp" id="cmp"></div></div>
+  <p class="legal" id="legal"></p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Données extraites des catalogues ECHO par generer.py : ne rien saisir à la main ici. */
+const DATA = /*__DATA__*/;
+const ARTEFACT = /*__ARTEFACT__*/;
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/*__QR__*/
+
+const COLORS = [{c:'var(--orange)'},{c:'var(--blue)'},{c:'var(--green)'}];
+const M = Object.fromEntries(DATA.modeles.map(m => [m.id, m]));
+const state = {sel: DATA.defauts.slice(), diffOnly:false, chosen:null};
+
+/* Présentation d'une valeur catalogue. Les codes (classe, alimentation, booléens 0/1)
+   sont décodés selon le format ECHO ; une valeur absente est signalée comme telle. */
+const ABS = 'non renseigné';
+const classe = m => m.classe==='1' ? ['Classe I','cl1'] : m.classe==='2' ? ['Classe II','cl2'] : m.classe ? [`Classe « ${m.classe} »`,'clno'] : [ABS,'clno'];
+const alim = m => m.alim==='2' ? 'Rechargeable' : m.alim==='1' ? (m.pile ? `Piles ${m.pile}` : 'Piles (taille non renseignée)') : m.alim ? `Code « ${m.alim} »` : ABS;
+const jours = j => { if (!j) return ABS; const n=+j; return n%365===0 ? `${n} jours (${n/365} ans)` : `${n} jours`; };
+const brand = m => DATA.marques[m.marque] || m.marque;
+
+function options(selId){
+  const groups = {};
+  DATA.modeles.forEach(m => { const g = `${brand(m)} · ${m.type||'type ?'}`; (groups[g] = groups[g] || []).push(m); });
+  return Object.keys(groups).sort().map(g => `<optgroup label="${esc(g)}">` + groups[g].map(m =>
+    `<option value="${m.id}" ${m.id===selId?'selected':''}>${esc(m.nom)} — ${classe(m)[0]}${m.doc?'':' · sans doc.'}</option>`).join('') + '</optgroup>').join('');
+}
+
+function buildRows(list){
+  const rows = [];
+  const R = (key, fn, diffable=false, cls='') => rows.push({key, diffable, cls, cells:list.map((m,i)=>fn(m,i))});
+  R('head', (m,i) => ({html:`<div class="ptitle"><h3>Proposition ${i+1}</h3>${state.chosen===i?'<span class="chosen-flag">✓ Retenue</span>':''}</div>
+      <select class="pick no-print" data-i="${i}" aria-label="Appareil de la proposition ${i+1}">${options(m.id)}</select>`}), false, 'top');
+  R('ident', m => ({html:`<div class="ident"><div class="brand">${esc(brand(m))}</div><div class="name">${esc(m.nom)}</div><div class="code">Code modèle ${esc(m.code)}${m.ean?` · code alternatif ${esc(m.ean)}`:''}</div></div>`}));
+  R('tags', m => { const [cl,cc]=classe(m); const t=[`<span class="tag ${cc}">${cl}</span>`];
+    if (m.type) t.push(`<span class="tag">${esc(m.type)}</span>`); t.push(`<span class="tag">${alim(m)}</span>`); if (m.b.bt==='1') t.push('<span class="tag">Bluetooth</span>');
+    return {html:`<div class="tags">${t.join('')}</div>`}; });
+  R('qr', m => ({html: m.doc
+    ? `<div class="qrrow">${qrSVG(m.doc, 132)}<span class="lab"><b>Documentation technique</b>Scannez pour consulter la fiche de l'appareil.<br><a href="${esc(m.doc)}" target="_blank" rel="noopener">${esc(m.doc.replace('https://','').replace('http://',''))}</a></span></div>`
+    : `<div class="qrrow"><span class="qrmiss">Pas de QR code</span><span class="lab"><b>Documentation technique</b>Champ « Documentation technique » vide dans le catalogue pour ce modèle.</span></div>`}));
+
+  R('s-car', () => ({html:'<div class="sect">Caractéristiques</div>'}));
+  const plain = (key, label, fn) => R(key, m => { const v = fn(m); const na = v===ABS || v==='';
+    return {html:`<div class="row ${na?'na':''}"><span class="lab">${label}</span><span class="val">${na?ABS:v}</span></div>`, cmp:String(v)}; }, true);
+  plain('type','Type', m => m.type ? esc(m.type) : ABS);
+  plain('classe','Classe de remboursement', m => classe(m)[0]);
+  plain('canaux','Nombre de canaux', m => m.canaux || ABS);
+  plain('alim','Alimentation', m => alim(m));
+  plain('sortie','Sortie / gain total', m => m.sortie||m.gain ? `${m.sortie||'?'} dB / ${m.gain||'?'} dB` : ABS);
+  plain('conso','Consommation veille / fonctionnement', m => m.cv||m.cf ? `${m.cv||'?'} / ${m.cf||'?'} mA` : ABS);
+  plain('configs','Nombre de configurations', m => m.configs || ABS);
+  plain('garantie','Durée de garantie fabricant', m => jours(m.garantie));
+  plain('coloris','Coloris (déclinaisons)', m => m.coloris.length ? esc(m.coloris.join(', ')) : ABS);
+  plain('depot','Disponible en dépôt', m => m.depot==='1' ? `Oui${m.depotJ&&m.depotJ!=='0'?` (${m.depotJ} jours)`:''}` : m.depot==='0' ? 'Non' : ABS);
+
+  R('s-fct', () => ({html:'<div class="sect">Fonctions</div>'}));
+  DATA.fonctions.forEach(([k,l]) => R('f-'+k, m => { const v = m.b[k];
+    const on = v==='1', na = v===undefined || v==='';
+    return {html:`<div class="row bool ${on?'':'off'}"><span class="ico ${on?'yes':'no'}">${on?'✓':'–'}</span><span class="lab">${l}</span><span class="val">${na?ABS:on?'Oui':'Non'}</span></div>`, cmp:String(v)}; }, true));
+
+  R('s-desc', () => ({html:'<div class="sect">Caractéristiques essentielles (texte catalogue)</div>'}));
+  R('desc', m => ({html:`<div class="desc">${m.ess ? esc(m.ess) : `<i>${ABS}</i>`}</div>`, cmp:m.ess}), true);
+  R('s-acc', () => ({html:'<div class="sect no-print">Accessoires associés</div>'}));
+  R('acc', m => ({html: m.acc.length
+    ? `<details class="acc no-print"><summary>${m.acc.length} accessoire(s) associé(s) dans le catalogue</summary><ul>${m.acc.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></details>`
+    : `<div class="desc no-print"><i>Aucune association dans le catalogue</i></div>`, cmp:String(m.acc.length)}), true);
+  R('valid', m => ({html:`<div class="row"><span class="lab">Validité catalogue</span><span class="val" style="font-weight:500">${m.debut?`du ${m.debut}`:''}${m.fin?` au ${m.fin}`:m.debut?' · sans date de fin':ABS}</span></div>`, cmp:m.debut+m.fin}), true);
+  R('cta', (m,i) => ({html:`<div class="cta no-print"><button class="btn ${state.chosen===i?'green':'primary'}" data-choose="${i}">${state.chosen===i?'✓ Proposition retenue':'Choisir cette proposition ›'}</button></div>`}), false, 'bot');
+  return rows;
+}
+
+function render(){
+  const list = state.sel.map(id => M[id]);
+  const cmp = $('#cmp');
+  cmp.style.gridTemplateColumns = `repeat(${list.length}, minmax(270px, ${list.length===2?'420px':'1fr'}))`;
+  cmp.style.setProperty('--n', list.length);
+  let rows = buildRows(list).map(r => { const v=r.cells.map(c=>c.cmp); return {...r, same: r.diffable && v.every(x=>x===v[0])}; });
+  if (state.diffOnly) { rows = rows.filter(r=>!r.same); rows = rows.filter((r,i)=>!r.key.startsWith('s-') || (rows[i+1] && rows[i+1].diffable)); }
+  cmp.innerHTML = rows.map(r => r.cells.map((c,i) => `<div class="cell ${r.cls}" style="--c:${COLORS[i].c}">${c.html}</div>`).join('')).join('');
+  const ret = $('#retained');
+  ret.classList.toggle('show', state.chosen!==null);
+  if (state.chosen!==null) { const m = list[state.chosen]; ret.innerHTML = `<b>✓ Proposition ${state.chosen+1} retenue</b> — ${esc(m.nom)} · ${esc(brand(m))} (code modèle ${esc(m.code)})<span class="sp"></span><button class="btn" id="unchoose">Annuler</button>`; }
+}
+
+/* Textes fixes : sources et limites */
+const srcTxt = DATA.catalogues.map(c => `${esc(c.nom)} (${esc(c.date)})`).join(' · ');
+$('#src').innerHTML = `Source : ${srcTxt}`;
+$('#printSrc').innerHTML = `Source : ${srcTxt}`;
+$('#count').textContent = `${DATA.modeles.length} modèles valides au ${DATA.dateRef} dans les catalogues`;
+$('#legal').innerHTML = `<b>Toutes les informations affichées proviennent des catalogues fournisseurs</b> (${srcTxt}). `
+  + `<b>Aucun prix n'est affiché</b> : le champ « Vente » est vide pour tous les modèles ; seul le prix d'achat est renseigné. `
+  + `Prise en charge et reste à charge ne figurent pas dans les catalogues. Types : ${esc(DATA.typesPresents.join(', '))} (codes catalogue). `
+  + `Modèles retenus : date de fin de validité absente ou postérieure au ${DATA.dateRef}.`;
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.classList.contains('pick')) { state.sel[+t.dataset.i] = t.value; if (state.chosen===+t.dataset.i) state.chosen=null; return render(); }
+  if (t.id==='diffOnly') { state.diffOnly = t.checked; return render(); }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.choose!==undefined) { const i=+t.dataset.choose; state.chosen = state.chosen===i ? null : i; render(); if (state.chosen!==null) toast(`Proposition ${i+1} retenue.`); return; }
+  if (t.id==='unchoose') { state.chosen=null; return render(); }
+  if (t.id==='btnPrint') { if (ARTEFACT) { document.body.classList.add('pp'); window.scrollTo({top:0}); } else window.print(); return; }
+  if (t.id==='ppClose') document.body.classList.remove('pp');
+});
+render();
+</script>
+</body>
+</html>
