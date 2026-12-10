@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lanceur Hey Atol – exemple d'intégration</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="hey-atol.css">
+  <style>
+    body { margin: 0; min-height: 100vh; background: #C4E3F8; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #0A3866; }
+    main { padding: 32px max(16px, env(safe-area-inset-left, 0px)); max-width: 640px; }
+    button { font: inherit; padding: 8px 14px; border-radius: 10px; border: 1px solid #0A3866; background: #fff; color: #0A3866; cursor: pointer; }
+    .fake-chat { position: fixed; right: 20px; bottom: 16px; width: 340px; max-width: calc(100vw - 40px); padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 20px 50px -18px rgba(10,40,80,.45); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Exemple d'intégration du lanceur Hey Atol</h1>
+    <p>Le robot entre en bas à droite, salue, puis se réduit au bout de 7 s. Un clic sur le robot ou la pilule appelle <code>onOpen</code>.</p>
+    <p><button id="replay" type="button">Rejouer l'animation</button></p>
+  </main>
+
+  <!-- Remplace le chatbot existant de L'Atolien dans cet exemple -->
+  <div class="fake-chat" id="fakeChat" hidden>
+    <p><strong>Ici s'ouvre le chatbot Hey Atol existant.</strong></p>
+    <button id="closeChat" type="button">Fermer le chat</button>
+  </div>
+
+  <script src="hey-atol.js"></script>
+  <script>
+    const chat = document.getElementById('fakeChat');
+    const heyAtol = HeyAtol.mount({
+      robotSrc: 'hey-atol.png',
+      onOpen: () => { chat.hidden = false; }
+    });
+    document.getElementById('closeChat').onclick = () => { chat.hidden = true; heyAtol.restore(); };
+    document.getElementById('replay').onclick = () => heyAtol.replay();
+  </script>
+</body>
+</html>
