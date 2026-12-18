@@ -31,8 +31,10 @@
   transition: opacity .3s, transform .4s var(--ha-ease-out);
 }
 .ha[data-state="mini"] { --ha-size: var(--ha-size-sm); }
+.ha[data-state="welcome"] { --ha-size: var(--ha-size-sm); } /* robot plus discret quand la fenêtre est ouverte */
 .ha[data-state="away"] { opacity: 0; transform: translateY(20px) scale(.9); pointer-events: none; }
 .ha button { font: inherit; color: inherit; cursor: pointer; }
+.ha [hidden] { display: none !important; }
 .ha button:focus-visible { outline: 2px solid var(--ha-blue); outline-offset: 2px; }
 
 /* ---------- Robot ---------- */
@@ -126,7 +128,57 @@
   animation: ha-shine 3.2s ease-in-out 1s 2;
 }
 
+/* ---------- Fenêtre d'accueil (même style que le chat Atolien IA) ---------- */
+.ha-welcome {
+  --ha-chat-head: #0F57A1;
+  position: relative;
+  width: min(340px, calc(100vw - 40px));
+  margin-bottom: 12px;
+  border: 1px solid #D5E2EF;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #F7FAFD, #ECF3F9);
+  box-shadow: 0 24px 56px -20px rgba(10,56,102,.45), 0 4px 12px rgba(10,56,102,.08);
+  transform-origin: calc(100% - 60px) 100%;
+  transition: opacity .3s var(--ha-ease-out), transform .45s var(--ha-ease-spring), visibility 0s linear 0s;
+}
+.ha:not([data-state="welcome"]) .ha-welcome {
+  opacity: 0; transform: translateY(16px) scale(.92); visibility: hidden; pointer-events: none;
+  transition: opacity .25s ease, transform .3s ease, visibility 0s linear .3s;
+}
+.ha-w-head { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; background: var(--ha-chat-head); color: #fff; }
+.ha-w-av { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: #DCEBFA 46% 24% / 185% no-repeat; }
+.ha-w-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.ha-w-title i { width: 7px; height: 7px; border-radius: 50%; background: #3DDC84; flex: none; }
+.ha .ha-w-close { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: #fff !important; display: grid; place-items: center; }
+.ha .ha-w-close:hover { background: rgba(255,255,255,.15); }
+.ha-w-close svg { width: 15px; height: 15px; }
+.ha .ha-w-body { display: flex; align-items: flex-end; gap: 8px; width: 100%; border: 0; background: none; padding: 18px 16px 12px; text-align: left; }
+.ha-w-msg {
+  min-height: 44px; padding: 11px 14px; border-radius: 16px 16px 16px 6px;
+  background: #FFFFFF; border: 1px solid #DDE7F2; color: #16233A !important;
+  font-size: 14px; line-height: 1.5; box-shadow: 0 2px 6px rgba(10,56,102,.06);
+}
+.ha-w-text b { color: var(--ha-navy); }
+.ha-w-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -2px; background: var(--ha-blue); animation: ha-caret .8s steps(1) infinite; }
+.ha-w-typing { display: inline-flex; gap: 4px; padding: 6px 2px; }
+.ha-w-typing i { width: 6px; height: 6px; border-radius: 50%; background: #8AA6C4; animation: ha-dot 1s infinite; }
+.ha-w-typing i:nth-child(2) { animation-delay: .15s; }
+.ha-w-typing i:nth-child(3) { animation-delay: .3s; }
+.ha .ha-w-input {
+  display: flex; align-items: center; gap: 10px; width: calc(100% - 24px); margin: 0 12px 12px;
+  height: 46px; padding: 0 14px 0 16px; border: 1px solid #DDE7F2; border-radius: 16px; background: #FFFFFF;
+  color: #6B7A8F !important; font-size: 13.5px !important; text-align: left;
+  box-shadow: 0 2px 8px rgba(10,56,102,.06); transition: border-color .2s, box-shadow .2s;
+}
+.ha .ha-w-input:hover { border-color: #A4C3DD; box-shadow: 0 4px 14px rgba(10,56,102,.12); }
+.ha-w-input span { flex: 1; }
+.ha-w-input svg { width: 18px; height: 18px; color: #4A5A70; flex: none; }
+.ha-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* ---------- Images clés ---------- */
+@keyframes ha-caret { 50% { opacity: 0; } }
+@keyframes ha-dot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
 @keyframes ha-spring-in {
   0%   { transform: translateY(70px) scale(.5); opacity: 0; }
   45%  { opacity: 1; }
@@ -157,6 +209,6 @@
 
 /* ---------- Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .ha .ha-enter, .ha .ha-arm, .ha .ha-sway, .ha-float, .ha-halo, .ha-halo::before, .ha-halo::after, .ha-badge, .ha-launcher { animation: none !important; }
-  .ha-robot { transition: none; }
+  .ha .ha-enter, .ha .ha-arm, .ha .ha-sway, .ha-float, .ha-halo, .ha-halo::before, .ha-halo::after, .ha-badge, .ha-launcher, .ha-w-caret { animation: none !important; }
+  .ha-robot, .ha-welcome { transition: none; }
 }

@@ -14,7 +14,10 @@
 
    États (attribut data-state sur .ha) :
      intro     robot masqué, juste avant l'entrée
-     animation robot 136 px, salut du bras, réduction automatique après 7 s
+     welcome   fenêtre d'accueil ouverte : le message de l'assistant s'écrit,
+               puis la fenêtre se referme seule (welcomeAutoCloseMs)
+     animation robot 136 px sans fenêtre (si welcomeMessage est vide),
+               réduction automatique après 7 s
      mini      robot 128 px + badge « Nouveau »
      away      lanceur masqué pendant que le chat est ouvert
 
@@ -35,7 +38,14 @@
     bodySrc: null,             // optionnel : calque « corps sans bras »
     armSrc: null,              // optionnel : calque « avant-bras seul », même cadre
     articulated: true,         // false = le robot entier s'incline au lieu du bras
-    autoReduceMs: 7000,        // délai avant l'état réduit
+    autoReduceMs: 7000,        // délai avant l'état réduit (sans fenêtre d'accueil)
+    // Fenêtre d'accueil ouverte à l'arrivée. Chaîne vide = pas de fenêtre.
+    welcomeMessage: "Bonjour 👋 Je suis votre assistant IA. Je peux vous aider à trouver une information sur L'Atolien. Cliquez sur moi si je peux vous être utile !",
+    welcomeTitle: 'Atolien IA · en ligne',
+    welcomePlaceholder: 'Écrivez votre question…',
+    typingDelayMs: 900,        // durée des « … » avant que le texte s'écrive
+    typingSpeedMs: 28,         // délai entre deux caractères
+    welcomeAutoCloseMs: 10000, // fermeture après la fin du texte (0 = reste ouverte)
     label: 'Activer Hey Atol',
     badgeText: 'Nouveau',
     badgeUntilFirstOpen: true, // masque le badge après la 1re ouverture (localStorage)
@@ -57,7 +67,9 @@
   }
 
   var ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  var ICON_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.3 6.2L20.5 10.5l-6.2 2.3L12 19l-2.3-6.2L3.5 10.5l6.2-2.3z"/></svg>';
+  var ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>';
+  var ICON_STAR ='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.3 6.2L20.5 10.5l-6.2 2.3L12 19l-2.3-6.2L3.5 10.5l6.2-2.3z"/></svg>';
 
   function mount(options) {
     var o = {};
@@ -70,6 +82,17 @@
     root.className = 'ha' + (o.articulated ? '' : ' ha-flat');
     root.setAttribute('data-state', 'intro');
     root.innerHTML =
+      (o.welcomeMessage
+        ? '<section class="ha-welcome" role="dialog" aria-label="Message d\'accueil de l\'assistant IA">' +
+            '<div class="ha-w-head"><span class="ha-w-av" aria-hidden="true"></span>' +
+              '<span class="ha-w-title"><i aria-hidden="true"></i><span class="ha-w-title-text"></span></span>' +
+              '<button type="button" class="ha-w-close" aria-label="Fermer le message d\'accueil">' + ICON_CLOSE + '</button></div>' +
+            '<button type="button" class="ha-w-body" aria-label="Ouvrir l\'assistant IA">' +
+              '<span class="ha-w-msg"><span class="ha-w-typing" aria-hidden="true"><i></i><i></i><i></i></span>' +
+              '<span class="ha-w-text" aria-hidden="true" hidden></span><span class="ha-sr" aria-live="polite"></span></span></button>' +
+            '<button type="button" class="ha-w-input"><span class="ha-w-placeholder"></span>' + ICON_MIC + ICON_SEND + '</button>' +
+          '</section>'
+        : '') +
       '<button type="button" class="ha-robot" aria-label="Ouvrir Hey Atol, assistant IA">' +
         '<span class="ha-halo" aria-hidden="true"></span>' +
         '<span class="ha-float"><span class="ha-enter"><span class="ha-sway">' +
@@ -92,7 +115,13 @@
 
     var robotBtn = root.querySelector('.ha-robot');
     var launcher = root.querySelector('.ha-launcher');
+    var panel = root.querySelector('.ha-welcome');
     root.querySelector('.ha-whole').src = o.robotSrc;
+    if (panel) {
+      panel.querySelector('.ha-w-title-text').textContent = o.welcomeTitle;
+      panel.querySelector('.ha-w-placeholder').textContent = o.welcomePlaceholder;
+      panel.querySelector('.ha-w-av').style.backgroundImage = 'url("' + o.robotSrc + '")';
+    }
 
     /* ---------- Calques du robot ---------- */
     if (twoLayers) {
@@ -109,12 +138,13 @@
     function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
     function clearLater() { timers.forEach(clearTimeout); timers = []; }
 
-    // Réduction automatique, suspendue quand l'onglet est masqué.
-    var reduceTimer = null, remaining = 0, startedAt = 0;
-    function startReduce() { stopReduce(); remaining = o.autoReduceMs; resumeReduce(); }
+    // Réduction automatique, suspendue quand l'onglet est masqué ou que la
+    // souris / le focus sont dans la fenêtre d'accueil.
+    var reduceTimer = null, remaining = 0, startedAt = 0, held = false;
+    function startReduce(ms) { stopReduce(); if (!ms) return; remaining = ms; resumeReduce(); }
     function stopReduce() { clearTimeout(reduceTimer); reduceTimer = null; remaining = 0; }
     function resumeReduce() {
-      if (remaining <= 0 || reduceTimer || document.hidden) return;
+      if (remaining <= 0 || reduceTimer || document.hidden || held) return;
       startedAt = Date.now();
       reduceTimer = setTimeout(function () { reduceTimer = null; remaining = 0; setState('mini'); }, remaining);
     }
@@ -129,8 +159,49 @@
     /* ---------- États ---------- */
     function setState(s) {
       root.setAttribute('data-state', s);
-      if (s === 'animation') startReduce(); else stopReduce();
+      if (s === 'animation') startReduce(o.autoReduceMs); else stopReduce();
+      if (s !== 'welcome') stopTyping();
       global.dispatchEvent(new CustomEvent('heyatol:statechange', { detail: { state: s } }));
+    }
+
+    /* ---------- Message d'accueil écrit en direct ---------- */
+    var typingTimer = null;
+    function stopTyping() { clearTimeout(typingTimer); clearInterval(typingTimer); typingTimer = null; }
+    function showWelcome() {
+      if (!panel) { setState('animation'); return; }
+      setState('welcome');
+      var dots = panel.querySelector('.ha-w-typing');
+      var text = panel.querySelector('.ha-w-text');
+      var sr = panel.querySelector('.ha-sr');
+      var chars = Array.from(o.welcomeMessage); // garde les émojis entiers
+      dots.hidden = false; text.hidden = true; text.textContent = ''; sr.textContent = '';
+      function done() {
+        text.textContent = o.welcomeMessage;
+        startReduce(o.welcomeAutoCloseMs);
+      }
+      typingTimer = setTimeout(function () {
+        dots.hidden = true; text.hidden = false;
+        sr.textContent = o.welcomeMessage; // lu une seule fois par les lecteurs d'écran
+        if (reduceMotion) { done(); return; }
+        var i = 0, caret = document.createElement('span');
+        caret.className = 'ha-w-caret';
+        typingTimer = setInterval(function () {
+          i++;
+          text.textContent = chars.slice(0, i).join('');
+          text.appendChild(caret);
+          if (i >= chars.length) { stopTyping(); done(); }
+        }, o.typingSpeedMs);
+      }, reduceMotion ? 0 : o.typingDelayMs);
+    }
+    if (panel) {
+      var hold = function (on) { held = on; on ? pauseReduce() : resumeReduce(); };
+      panel.addEventListener('mouseenter', function () { hold(true); });
+      panel.addEventListener('mouseleave', function () { hold(panel.contains(document.activeElement)); });
+      panel.addEventListener('focusin', function () { hold(true); });
+      panel.addEventListener('focusout', function () { setTimeout(function () { hold(panel.matches(':hover') || panel.contains(document.activeElement)); }, 0); });
+      panel.querySelector('.ha-w-close').addEventListener('click', function () { setState('mini'); });
+      panel.querySelector('.ha-w-body').addEventListener('click', function () { open('accueil'); });
+      panel.querySelector('.ha-w-input').addEventListener('click', function () { open('accueil'); });
     }
     function restartClass(cls, ms) {
       root.classList.remove(cls); void root.offsetWidth; root.classList.add(cls);
@@ -146,7 +217,7 @@
       void root.offsetWidth;
       root.classList.add('ha-intro');
       later(wave, reduceMotion ? 0 : 650);
-      later(function () { setState('animation'); }, reduceMotion ? 150 : 1000);
+      later(showWelcome, reduceMotion ? 150 : 1000);
       later(function () { root.classList.remove('ha-intro'); }, 5600);
       store('session', KEY_INTRO, '1');
     }
@@ -175,7 +246,8 @@
     robotBtn.addEventListener('click', function () { open('robot'); });
     launcher.addEventListener('click', function () { open('pilule'); });
     function onKey(e) {
-      if (e.key === 'Escape' && root.getAttribute('data-state') === 'animation') setState('mini');
+      var s = root.getAttribute('data-state');
+      if (e.key === 'Escape' && (s === 'animation' || s === 'welcome')) setState('mini');
     }
     document.addEventListener('keydown', onKey);
 
@@ -187,12 +259,13 @@
       element: root,
       replay: playIntro,             // rejoue l'entrée + le salut
       wave: wave,                    // salut seul
+      showWelcome: function () { clearLater(); wave(); showWelcome(); }, // rouvre la fenêtre d'accueil
       mini: function () { clearLater(); root.classList.remove('ha-intro', 'ha-waving'); setState('mini'); },
       open: function () { open('api'); },
       restore: restore,              // à appeler quand le chatbot se ferme
       setArticulated: function (on) { root.classList.toggle('ha-flat', !on); },
       destroy: function () {
-        clearLater(); stopReduce();
+        clearLater(); stopReduce(); stopTyping();
         document.removeEventListener('visibilitychange', onVisibility);
         document.removeEventListener('keydown', onKey);
         root.remove();
